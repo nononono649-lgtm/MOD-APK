@@ -1355,6 +1355,7 @@ public class FloatingMenuService extends Service {
             boolean loopOn = Boolean.TRUE.equals(states.get("kickLoop"));
             if (loopOn && !kickLoopOn) startKickLoop();
             else if (!loopOn && kickLoopOn) stopKickLoop();
+            else updateKickLoopTargetView();
             kickLoopSwitch.setChecked(loopOn);
             tintSwitch(kickLoopSwitch);
             kickLoopSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {

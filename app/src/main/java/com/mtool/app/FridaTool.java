@@ -36,7 +36,7 @@ public final class FridaTool {
     private static final long EXEC_TIMEOUT_MS = 15000;
     private static final long SOFT_TIMEOUT_MS = 10000;
     private static final long HARD_TIMEOUT_MS = 60000;
-    private static final int MAX_FAILS_BEFORE_FALLBACK = 2;
+    private static final long RESIDENT_RETRY_MS = 8000;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor();
@@ -51,6 +51,7 @@ public final class FridaTool {
     private static volatile boolean injectInProgress = false;
     private static volatile boolean shuttingDown = false;
     private static volatile int consecutiveFails = 0;
+    private static volatile long lastResidentFailAt = 0;
     private static volatile long injectedPid = -1;
     private static volatile long lastKnownPid = 0;
     // seed with time so seq never repeats across app restarts (script dedupes by seq)
@@ -218,7 +219,9 @@ public final class FridaTool {
             return;
         }
         long pid = lastKnownPid;
-        if (pid > 0 && consecutiveFails < MAX_FAILS_BEFORE_FALLBACK && ensureResident(pid)) {
+        boolean retryAllowed = consecutiveFails == 0
+                || (System.currentTimeMillis() - lastResidentFailAt) >= RESIDENT_RETRY_MS;
+        if (pid > 0 && retryAllowed && ensureResident(pid)) {
             execResident(action, safeArg, cb);
             return;
         }
@@ -269,6 +272,18 @@ public final class FridaTool {
     }
 
     private static boolean ensureResident(long pid) {
+        boolean ok = ensureResidentInner(pid);
+        if (ok) {
+            consecutiveFails = 0;
+            lastResidentFailAt = 0;
+        } else {
+            consecutiveFails++;
+            lastResidentFailAt = System.currentTimeMillis();
+        }
+        return ok;
+    }
+
+    private static boolean ensureResidentInner(long pid) {
         synchronized (RES_LOCK) {
             if (residentAlive) return true;
             if (injectInProgress) return false;
@@ -306,7 +321,6 @@ public final class FridaTool {
                     lg("ensure: CONNECTED");
                     connectedNow = true;
                     residentAlive = true;
-                    consecutiveFails = 0;
                     break;
                 }
                 try { Thread.sleep(400); } catch (InterruptedException e) { break; }
@@ -315,12 +329,10 @@ public final class FridaTool {
                 // The eternalized agent lives inside the game independently;
                 // the injector helper may linger after -e, so force-clean it.
                 su("kill -9 $(pidof " + BINARY_NAME + ") 2>/dev/null", 8000);
-                if (!connectedNow) consecutiveFails++;
-                else injectedPid = pid;
+                if (connectedNow) injectedPid = pid;
             }
             return connectedNow;
         } catch (Throwable t) {
-            consecutiveFails++;
             return false;
         } finally {
             injectInProgress = false;
