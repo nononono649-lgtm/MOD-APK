@@ -5,3 +5,4 @@ music data/
 dist/*.apk
 dist/*.idsig
 scripts/*.keystore
+vendor/*.orig

@@ -213,16 +213,25 @@ public class FloatingMenuService extends Service {
 
     private final Handler pidStatusHandler = new Handler(Looper.getMainLooper());
     private int lastAttachedPid = 0;
+    private int detachMisses = 0;
     private volatile boolean repairingXa = false;
 
     private final Runnable attachStatusPoll = new Runnable() {
         @Override public void run() {
             int pid = MemOps.getAttachedPid();
             if (pid > 0 && pid != lastAttachedPid) {
+                detachMisses = 0;
                 lastAttachedPid = pid;
-                handleProcessAttached();
-            } else if (pid <= 0 && lastAttachedPid != 0) {
-                lastAttachedPid = 0;
+                handleProcessAttached(pid);
+            } else if (pid <= 0) {
+                if (detachMisses < 3) {
+                    detachMisses++;
+                } else if (lastAttachedPid != 0) {
+                    lastAttachedPid = 0;
+                    FridaTool.onGameDetached();
+                }
+            } else {
+                detachMisses = 0;
             }
             if (expanded && attachStatusView != null) {
                 if (pid > 0) {
@@ -250,7 +259,9 @@ public class FloatingMenuService extends Service {
         pidStatusHandler.removeCallbacks(attachStatusPoll);
     }
 
-    private void handleProcessAttached() {
+    private void handleProcessAttached(int pid) {
+        FridaTool.init(this);
+        FridaTool.onGameAttached(pid);
         if (repairingXa) return;
         repairingXa = true;
         new Thread(() -> {
@@ -333,6 +344,7 @@ public class FloatingMenuService extends Service {
         if (autoClicker != null) autoClicker.stop();
         cancelClickerStatusPoll();
         removeClickerSetupOverlay();
+        FridaTool.shutdown();
         MemOps.shutdown();
         cancelAttachStatusPoll();
         removeCurrentView();
