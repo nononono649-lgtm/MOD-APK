@@ -63,6 +63,7 @@ build_variant() {
         -I "$ANDROID_JAR" \
         --manifest "$STAGE_ROOT/app/src/main/AndroidManifest.xml" \
         --java "$GEN" \
+        -A "$STAGE_ROOT/app/src/main/assets" \
         --min-sdk-version 23 \
         --target-sdk-version 28 \
         --auto-add-overlay \
