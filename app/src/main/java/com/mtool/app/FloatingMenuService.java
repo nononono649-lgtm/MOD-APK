@@ -1357,15 +1357,12 @@ public class FloatingMenuService extends Service {
     }
 
     private void runFridaTool(final String action, final String arg) {
-        Toast.makeText(this, getString(R.string.toast_frida_running), Toast.LENGTH_SHORT).show();
-        showFridaShield(getString(R.string.frida_processing));
         cancelOngoingTouches();
         FridaTool.init(this);
         FridaTool.run(action, arg, new FridaTool.Callback() {
             @Override public void onResult(final boolean ok, final String message) {
                 new Handler(Looper.getMainLooper()).post(new Runnable() {
                     @Override public void run() {
-                        hideFridaShield();
                         String text;
                         try {
                             text = (ok ? "" : getString(R.string.toast_frida_error)) + translateFridaMessage(message);

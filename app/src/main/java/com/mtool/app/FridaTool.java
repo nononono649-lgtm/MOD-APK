@@ -53,7 +53,8 @@ public final class FridaTool {
     private static volatile int consecutiveFails = 0;
     private static volatile long injectedPid = -1;
     private static volatile long lastKnownPid = 0;
-    private static final AtomicLong seqGen = new AtomicLong(0);
+    // seed with time so seq never repeats across app restarts (script dedupes by seq)
+    private static final AtomicLong seqGen = new AtomicLong(System.currentTimeMillis() % 100000000L);
     private static final Map<Long, Pending> pending = new ConcurrentHashMap<>();
 
     private static Socket resSocket;
