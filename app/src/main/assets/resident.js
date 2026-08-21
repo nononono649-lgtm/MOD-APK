@@ -141,16 +141,30 @@ console.log('MSG:RESIDENT_READY');
 
 function utf8Decode(bytes) {
   if (!bytes || bytes.length === 0) return '';
-  try {
-    var mem = Memory.alloc(bytes.length + 1);
-    Memory.writeByteArray(mem, bytes);
-    mem.add(bytes.length).writeU8(0);
-    return Memory.readUtf8String(mem);
-  } catch (e) {
-    var s = '';
-    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return s;
+  var out = '';
+  var i = 0;
+  while (i < bytes.length) {
+    var b = bytes[i];
+    if (b < 0x80) {
+      out += String.fromCharCode(b);
+      i += 1;
+    } else if (b < 0xE0) {
+      out += String.fromCharCode(((b & 0x1F) << 6) | (bytes[i + 1] & 0x3F));
+      i += 2;
+    } else if (b < 0xF0) {
+      out += String.fromCharCode(
+        ((b & 0x0F) << 12) | ((bytes[i + 1] & 0x3F) << 6) | (bytes[i + 2] & 0x3F)
+      );
+      i += 3;
+    } else {
+      var cp = ((b & 0x07) << 18) | ((bytes[i + 1] & 0x3F) << 12) |
+               ((bytes[i + 2] & 0x3F) << 6) | (bytes[i + 3] & 0x3F);
+      cp -= 0x10000;
+      out += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF));
+      i += 4;
+    }
   }
+  return out;
 }
 
 function handleConnection(conn) {
