@@ -1353,8 +1353,9 @@ public class FloatingMenuService extends Service {
             kickLoopSwitch = new Switch(this);
             kickLoopSwitch.setMinWidth(dp(42));
             boolean loopOn = Boolean.TRUE.equals(states.get("kickLoop"));
-            if (loopOn && !kickLoopOn) startKickLoop(); else stopKickLoop();
-            kickLoopSwitch.setChecked(kickLoopOn);
+            if (loopOn && !kickLoopOn) startKickLoop();
+            else if (!loopOn && kickLoopOn) stopKickLoop();
+            kickLoopSwitch.setChecked(loopOn);
             tintSwitch(kickLoopSwitch);
             kickLoopSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
