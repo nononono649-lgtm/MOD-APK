@@ -59,6 +59,7 @@
     <string name="touhou_medley">Touhou Medley</string>
     <string name="touhou_loop">Loop playback</string>
     <string name="frida_processing">Pinoproseso...</string>
+    <string name="kick_loop">Loop</string>
     <string name="repairing_update">Kusang inaayos ang Mtool dahil sa update...</string>
     <string name="toast_xa_repair_failed">Nabigong ayusin ang XA</string>
     <string name="toast_frida_running">Tumatakbo ang Frida...</string>

@@ -112,6 +112,63 @@ public class FloatingMenuService extends Service {
     private RenderScript renderScript;
     private boolean updatingSwitches = false;
     private boolean updatingEnemySwitches = false;
+    private boolean kickLoopOn = false;
+    private String kickLoopAction = null;
+    private String kickLoopArg = null;
+    private TextView kickLoopTargetView;
+    private Switch kickLoopSwitch;
+    private final Runnable kickLoopRunnable = new Runnable() {
+        @Override public void run() {
+            if (!kickLoopOn) return;
+            if (kickLoopAction != null && MemOps.isConnected()) {
+                FridaTool.run(kickLoopAction, kickLoopArg, null);
+            }
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    private void setKickLoop(boolean on) {
+        states.put("kickLoop", on);
+        saveStateOnly();
+        if (on) startKickLoop(); else stopKickLoop();
+    }
+
+    private void startKickLoop() {
+        kickLoopOn = true;
+        handler.removeCallbacks(kickLoopRunnable);
+        updateKickLoopTargetView();
+        if (kickLoopAction != null && MemOps.isConnected()) {
+            FridaTool.run(kickLoopAction, kickLoopArg, null);
+        }
+        handler.postDelayed(kickLoopRunnable, 1000);
+    }
+
+    private void stopKickLoop() {
+        kickLoopOn = false;
+        handler.removeCallbacks(kickLoopRunnable);
+        updateKickLoopTargetView();
+    }
+
+    private void recordKickPress(String action, String arg) {
+        if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)) return;
+        kickLoopAction = action;
+        kickLoopArg = arg;
+        updateKickLoopTargetView();
+    }
+
+    private void updateKickLoopTargetView() {
+        if (kickLoopTargetView == null) return;
+        if (!kickLoopOn) {
+            kickLoopTargetView.setText("-");
+            return;
+        }
+        String name;
+        if ("enemyKick".equals(kickLoopAction)) name = getString(R.string.frida_enemy_kick);
+        else if ("allKick".equals(kickLoopAction)) name = getString(R.string.frida_all_kick);
+        else if ("botKick".equals(kickLoopAction)) name = getString(R.string.frida_bot_kick);
+        else name = "-";
+        kickLoopTargetView.setText(name);
+    }
     private boolean updatingBlackHoleHackSwitches = false;
     private FrameLayout pageContainer;
     private View mainPage;
@@ -344,6 +401,8 @@ public class FloatingMenuService extends Service {
         if (autoClicker != null) autoClicker.stop();
         cancelClickerStatusPoll();
         removeClickerSetupOverlay();
+        kickLoopOn = false;
+        handler.removeCallbacks(kickLoopRunnable);
         FridaTool.shutdown();
         MemOps.shutdown();
         cancelAttachStatusPoll();
@@ -361,6 +420,7 @@ public class FloatingMenuService extends Service {
 
     private void loadState() {
         states.put("fridaTool", prefs.getBoolean("fridaTool", false));
+        states.put("kickLoop", prefs.getBoolean("kickLoop", false));
         states.put("shoot", prefs.getBoolean("shoot", false));
         states.put("reload", prefs.getBoolean("reload", false));
         boolean legacyDamage = prefs.getBoolean("damageUp", false);
@@ -1272,6 +1332,40 @@ public class FloatingMenuService extends Service {
         detail.setOrientation(LinearLayout.VERTICAL);
         detail.setVisibility(Boolean.TRUE.equals(states.get("fridaTool")) ? View.VISIBLE : View.GONE);
 
+        {
+            LinearLayout loopRow = new LinearLayout(this);
+            loopRow.setGravity(Gravity.CENTER_VERTICAL);
+            loopRow.setPadding(dp(2), dp(3), dp(2), dp(3));
+
+            TextView loopDot = text("\u30FB", 13, TEXT, Typeface.BOLD);
+            loopDot.setGravity(Gravity.CENTER);
+            loopRow.addView(loopDot, new LinearLayout.LayoutParams(dp(18), dp(32)));
+
+            TextView loopLabel = text(getString(R.string.kick_loop), 13, TEXT, Typeface.BOLD);
+            loopLabel.setSingleLine(true);
+            loopRow.addView(loopLabel, new LinearLayout.LayoutParams(0, dp(32), 1));
+
+            kickLoopTargetView = text("-", 10, NEON, Typeface.BOLD);
+            kickLoopTargetView.setSingleLine(true);
+            kickLoopTargetView.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            loopRow.addView(kickLoopTargetView, new LinearLayout.LayoutParams(dp(80), dp(30)));
+
+            kickLoopSwitch = new Switch(this);
+            kickLoopSwitch.setMinWidth(dp(42));
+            boolean loopOn = Boolean.TRUE.equals(states.get("kickLoop"));
+            if (loopOn && !kickLoopOn) startKickLoop(); else stopKickLoop();
+            kickLoopSwitch.setChecked(kickLoopOn);
+            tintSwitch(kickLoopSwitch);
+            kickLoopSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    if (updatingSwitches) return;
+                    setKickLoop(isChecked);
+                }
+            });
+            loopRow.addView(kickLoopSwitch, new LinearLayout.LayoutParams(dp(54), dp(30)));
+            detail.addView(loopRow);
+        }
+
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         addFridaUiButton(row1, getString(R.string.frida_enemy_kick), "enemyKick");
@@ -1358,6 +1452,7 @@ public class FloatingMenuService extends Service {
 
     private void runFridaTool(final String action, final String arg) {
         cancelOngoingTouches();
+        recordKickPress(action, arg);
         FridaTool.init(this);
         FridaTool.run(action, arg, new FridaTool.Callback() {
             @Override public void onResult(final boolean ok, final String message) {

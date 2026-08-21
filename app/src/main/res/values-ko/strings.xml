@@ -59,6 +59,7 @@
     <string name="touhou_medley">동방 메들리</string>
     <string name="touhou_loop">반복 재생</string>
     <string name="frida_processing">처리 중...</string>
+    <string name="kick_loop">루프</string>
     <string name="repairing_update">업데이트로 인해 Mtool을 자동 복구 중...</string>
     <string name="toast_xa_repair_failed">XA 수리 실패</string>
     <string name="toast_frida_running">Frida 실행 중...</string>

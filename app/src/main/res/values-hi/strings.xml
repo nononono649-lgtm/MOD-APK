@@ -59,6 +59,7 @@
     <string name="touhou_medley">टौहौ मेडली</string>
     <string name="touhou_loop">लूप प्लेबैक</string>
     <string name="frida_processing">संसाधित हो रहा है...</string>
+    <string name="kick_loop">लूप</string>
     <string name="repairing_update">अपडेट के कारण Mtool की स्वतः मरम्मत हो रही है...</string>
     <string name="toast_xa_repair_failed">XA मरम्मत विफल</string>
     <string name="toast_frida_running">Frida चल रहा है...</string>

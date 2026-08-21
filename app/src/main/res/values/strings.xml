@@ -87,6 +87,7 @@
     <string name="frida_match_reset">Match Reset</string>
     <string name="frida_nickname_hint">Nickname</string>
     <string name="frida_change">Change</string>
+    <string name="kick_loop">Loop</string>
     <string name="frida_processing">Processing...</string>
     <string name="repairing_update">Automatically repairing Mtool due to update...</string>
     <string name="toast_xa_repair_failed">XA repair failed</string>

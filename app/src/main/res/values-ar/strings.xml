@@ -59,6 +59,7 @@
     <string name="touhou_medley">ميدلي توخو</string>
     <string name="touhou_loop">تشغيل حلقي</string>
     <string name="frida_processing">جارٍ المعالجة...</string>
+    <string name="kick_loop">حلقة</string>
     <string name="repairing_update">إصلاح Mtool تلقائيًا بسبب التحديث...</string>
     <string name="toast_xa_repair_failed">فشل إصلاح XA</string>
     <string name="toast_frida_running">جارٍ تشغيل Frida...</string>

@@ -59,6 +59,7 @@
     <string name="touhou_medley">Medley Touhou</string>
     <string name="touhou_loop">Lecture en boucle</string>
     <string name="frida_processing">Traitement...</string>
+    <string name="kick_loop">Boucle</string>
     <string name="repairing_update">Réparation automatique de Mtool suite à la mise à jour...</string>
     <string name="toast_xa_repair_failed">Échec de la réparation XA</string>
     <string name="toast_frida_running">Frida en cours...</string>

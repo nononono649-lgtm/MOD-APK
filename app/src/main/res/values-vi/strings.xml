@@ -59,6 +59,7 @@
     <string name="touhou_medley">Medley Touhou</string>
     <string name="touhou_loop">Phát lại vòng lặp</string>
     <string name="frida_processing">Đang xử lý...</string>
+    <string name="kick_loop">Vòng lặp</string>
     <string name="repairing_update">Tự động sửa chữa Mtool do cập nhật...</string>
     <string name="toast_xa_repair_failed">Sửa XA thất bại</string>
     <string name="toast_frida_running">Frida đang chạy...</string>
