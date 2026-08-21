@@ -139,9 +139,23 @@ function dispatch(action, arg) {
 
 console.log('MSG:RESIDENT_READY');
 
+function utf8Decode(bytes) {
+  if (!bytes || bytes.length === 0) return '';
+  try {
+    var mem = Memory.alloc(bytes.length + 1);
+    Memory.writeByteArray(mem, bytes);
+    mem.add(bytes.length).writeU8(0);
+    return Memory.readUtf8String(mem);
+  } catch (e) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return s;
+  }
+}
+
 function handleConnection(conn) {
   var authed = false;
-  var buf = '';
+  var byteBuf = [];
   var input = conn.input;
   var output = conn.output;
   function send(s) {
@@ -153,11 +167,12 @@ function handleConnection(conn) {
     } catch (e) {}
   }
   function pump() {
-    var idx;
-    while ((idx = buf.indexOf('\n')) >= 0) {
-      var line = buf.substring(0, idx).trim();
-      buf = buf.substring(idx + 1);
-      if (!line.length) continue;
+    var idx = byteBuf.indexOf(10);
+    while (idx >= 0) {
+      var lineBytes = byteBuf.slice(0, idx);
+      byteBuf = byteBuf.slice(idx + 1);
+      var line = utf8Decode(lineBytes).trim();
+      if (!line.length) { idx = byteBuf.indexOf(10); continue; }
       if (!authed) {
         if (line === TOKEN) {
           authed = true;
@@ -165,6 +180,7 @@ function handleConnection(conn) {
         } else {
           conn.close();
         }
+        idx = byteBuf.indexOf(10);
         continue;
       }
       var sp = line.indexOf(' ');
@@ -176,13 +192,14 @@ function handleConnection(conn) {
       else { action = rest; arg = undefined; }
       var result = dispatch(action, arg);
       send(seq + ' ' + result);
+      idx = byteBuf.indexOf(10);
     }
   }
   function readMore() {
     input.read(4096).then(function (data) {
       if (!data || data.byteLength === 0) { conn.close(); return; }
       var u8 = new Uint8Array(data);
-      for (var i = 0; i < u8.length; i++) buf += String.fromCharCode(u8[i]);
+      for (var i = 0; i < u8.length; i++) byteBuf.push(u8[i]);
       pump();
       readMore();
     }, function () { conn.close(); });
