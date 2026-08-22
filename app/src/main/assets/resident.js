@@ -7,8 +7,11 @@ var myBase = null;   // 自分の UserInfor ベース (ネイティブから通�
 
 function getMyPtr(lib) {
   if (myBase !== null) {
-    var p = ptr(myBase);
-    if (!p.isNull()) return p;
+    var h = (myBase.indexOf('0x') !== 0) ? ('0x' + myBase) : myBase;
+    try {
+      var p = ptr(h);
+      if (!p.isNull()) return p;
+    } catch (e) {}
   }
   return getMyUserInfo(lib);
 }
@@ -301,7 +304,10 @@ function dispatch(action, arg) {
     if (action === 'matchReset') return actMatchReset();
     if (action === 'electric') return actElectric(arg);
     if (action === 'mago') return actMago(arg);
-    if (action === 'setbase') { myBase = arg || null; return 'ok'; }
+    if (action === 'setbase') {
+      myBase = (arg && arg.indexOf('0x') !== 0) ? ('0x' + arg) : (arg || null);
+      return 'ok';
+    }
     if (action === 'nickChange') return actNickChange(arg === undefined ? '' : arg);
     return 'MSG:UNKNOWN_ACTION';
   } catch (e) {
