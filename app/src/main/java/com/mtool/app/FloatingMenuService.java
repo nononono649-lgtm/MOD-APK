@@ -293,6 +293,9 @@ public class FloatingMenuService extends Service {
             } else {
                 detachMisses = 0;
             }
+            if (pid > 0) {
+                FridaTool.tick(pid);
+            }
             if (expanded && attachStatusView != null) {
                 if (pid > 0) {
                     attachStatusView.setText("Process attached " + pid);

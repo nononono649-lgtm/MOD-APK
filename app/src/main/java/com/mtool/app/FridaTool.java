@@ -173,9 +173,35 @@ public final class FridaTool {
         java.nio.file.Files.write(stamp.toPath(), expectedHash.getBytes(StandardCharsets.UTF_8));
     }
 
+    private static volatile long lastEnsureAt = 0;
+
     /** Called by FloatingMenuService when the game process attaches. */
     public static void onGameAttached(long pid) {
         if (!prepared || prepareFailed || pid <= 0) return;
+        lastKnownPid = pid;
+        EXECUTOR.execute(new Runnable() {
+            @Override public void run() {
+                // ゲームのロードが完了 (ネイティブ側でベース検出) するまで待つ。
+                // 早すぎる注入はアンチチート初期化と競合し、以後使えなくなることがある。
+                long deadline = System.currentTimeMillis() + 90000;
+                while (System.currentTimeMillis() < deadline && !shuttingDown) {
+                    if (MemOps.isBaseValid()) break;
+                    if (lastKnownPid != pid) return; // 別インスタンスへ交代
+                    try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+                }
+                if (lastKnownPid != pid) return;
+                ensureResident(pid);
+            }
+        });
+    }
+
+    /** attach ポーリングから定期呼び出し: 未接続なら再確立を試みる (スロットル内) */
+    public static void tick(long pid) {
+        if (!prepared || prepareFailed || pid <= 0) return;
+        if (pid != lastKnownPid) { lastKnownPid = pid; }
+        if (residentAlive || injectInProgress || shuttingDown) return;
+        long now = System.currentTimeMillis();
+        if (now - lastEnsureAt < 15000) return;
         lastKnownPid = pid;
         EXECUTOR.execute(new Runnable() {
             @Override public void run() {
@@ -272,6 +298,7 @@ public final class FridaTool {
     }
 
     private static boolean ensureResident(long pid) {
+        lastEnsureAt = System.currentTimeMillis();
         boolean ok = ensureResidentInner(pid);
         if (ok) {
             consecutiveFails = 0;

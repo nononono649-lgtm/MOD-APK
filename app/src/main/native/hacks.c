@@ -69,9 +69,18 @@ static uint64_t resolve_xa(const XASymPatch *p, uint64_t xa_base) {
     uint64_t fs = sym_base() + sv;
     uint64_t first = fs + p->rel;
 
+    // memhelper は1リクエスト最大4KB制限のためチャンク分割で読み込む
     static uint8_t scanbuf[XA_SCAN_BYTES];
-    if (!mem_read_buf(fs, scanbuf, XA_SCAN_BYTES)) {
-        LOGD("resolve_xa: %s range read failed, fallback 0x%llx", p->sym,
+    size_t filled = 0;
+    while (filled < XA_SCAN_BYTES) {
+        size_t chunk = XA_SCAN_BYTES - filled;
+        if (chunk > 4096) chunk = 4096;
+        if (!mem_read_buf(fs + filled, scanbuf + filled, chunk)) break;
+        filled += chunk;
+    }
+    if (p->rel + 4 > filled) {
+        LOGD("resolve_xa: %s range short (%zu/%llu), fallback 0x%llx", p->sym,
+             filled, (unsigned long long)XA_SCAN_BYTES,
              (unsigned long long)(xa_base + p->def));
         return xa_base + p->def;
     }
