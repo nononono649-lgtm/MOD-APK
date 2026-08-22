@@ -90,7 +90,22 @@ public final class FridaTool {
         return deviceX86() ? ASSET_BINARY_X64 : ASSET_BINARY_ARM64;
     }
 
-    private static void lg(String m){ Log.d("mtool-frida", m); }
+    private static final Object LOG_LOCK = new Object();
+
+    private static void lg(String m) {
+        Log.d("mtool-frida", m);
+        synchronized (LOG_LOCK) {
+            try {
+                if (binDir == null) return;
+                java.io.File f = new java.io.File(binDir, "debug.log");
+                if (f.length() > 512 * 1024) f.delete();
+                java.io.FileWriter fw = new java.io.FileWriter(f, true);
+                String ts = new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS").format(new java.util.Date());
+                fw.write(ts + " " + m + "\n");
+                fw.close();
+            } catch (Throwable ignored) {}
+        }
+    }
 
     public static void init(Context context) {
         if (prepared || prepareFailed || context == null) return;
