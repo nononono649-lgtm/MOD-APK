@@ -166,12 +166,15 @@ function collectRosterUsers() {
   if (!lib) return { err: 'MSG:MODULE_NOT_FOUND', users: [] };
   var slotMgr = resolveSlotMgrAddr(lib);
   if (!slotMgr) return { err: 'MSG:SLOT_MGR_NOT_FOUND(' + _slotMgrErr + ')', users: [] };
-  var mgr = slotMgr.readPointer();
+  // ネイティブ同様に2段デリファレンス: global -> P1 -> UserInfoManager*
+  var p1 = slotMgr.readPointer();
+  if (p1.isNull()) return { err: 'MSG:P1_NULL', users: [] };
+  var mgr = p1.readPointer();
   if (mgr.isNull()) return { err: 'MSG:MGR_NULL', users: [] };
   var modulus = mgr.add(8).readU32();
   var bucketArr = mgr.readPointer();
   if (modulus === 0 || modulus > 4096 || bucketArr.isNull()) {
-    return { err: 'MSG:MGR_INVALID(sm=' + slotMgr + ' mgr=' + mgr + ' mod=' + modulus + ')', users: [] };
+    return { err: 'MSG:MGR_INVALID(sm=' + slotMgr + ' p1=' + p1 + ' mgr=' + mgr + ' mod=' + modulus + ')', users: [] };
   }
   var users = [];
   for (var b = 0; b < modulus; b++) {
