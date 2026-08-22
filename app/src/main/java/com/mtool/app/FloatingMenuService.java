@@ -123,9 +123,16 @@ public class FloatingMenuService extends Service {
             if (kickLoopAction != null && MemOps.isConnected()) {
                 FridaTool.run(kickLoopAction, kickLoopArg, null);
             }
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, loopIntervalFor(kickLoopAction));
         }
     };
+
+    private static long loopIntervalFor(String action) {
+        if ("esco".equals(action)) return 200;
+        if ("electric".equals(action) || "mago".equals(action)) return 5000;
+        if ("enemyKick".equals(action) || "allKick".equals(action) || "botKick".equals(action)) return 2000;
+        return 1000;
+    }
 
     private void setKickLoop(boolean on) {
         states.put("kickLoop", on);
@@ -140,7 +147,7 @@ public class FloatingMenuService extends Service {
         if (kickLoopAction != null && MemOps.isConnected()) {
             FridaTool.run(kickLoopAction, kickLoopArg, null);
         }
-        handler.postDelayed(kickLoopRunnable, 1000);
+        handler.postDelayed(kickLoopRunnable, loopIntervalFor(kickLoopAction));
     }
 
     private void stopKickLoop() {
@@ -151,7 +158,7 @@ public class FloatingMenuService extends Service {
 
     private void recordKickPress(String action, String arg) {
         if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)
-                && !"electric".equals(action) && !"mago".equals(action)) return;
+                && !"electric".equals(action) && !"mago".equals(action) && !"esco".equals(action)) return;
         kickLoopAction = action;
         kickLoopArg = arg;
         updateKickLoopTargetView();
@@ -169,6 +176,7 @@ public class FloatingMenuService extends Service {
         else if ("botKick".equals(kickLoopAction)) name = getString(R.string.frida_bot_kick);
         else if ("electric".equals(kickLoopAction)) name = getString(R.string.frida_electric);
         else if ("mago".equals(kickLoopAction)) name = getString(R.string.frida_mago);
+        else if ("esco".equals(kickLoopAction)) name = getString(R.string.frida_esco);
         else name = "-";
         kickLoopTargetView.setText(name);
     }

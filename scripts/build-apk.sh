@@ -18,17 +18,20 @@ ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
 DIST="$REPO_ROOT/dist"
 mkdir -p "$DIST"
 
-echo "=== Building native library (shared) ==="
+echo "=== Building native libraries (arm64-v8a + x86_64) ==="
 jniDir="$REPO_ROOT/app/src/main/native"
 nativeBuild="$STAGE_ROOT/native"
-mkdir -p "$nativeBuild"
-"$CMAKE" -S "$jniDir" -B "$nativeBuild" -G Ninja \
-    -DCMAKE_MAKE_PROGRAM="$NINJA" \
-    -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
-    -DANDROID_ABI=arm64-v8a \
-    -DANDROID_PLATFORM=android-23 \
-    -DCMAKE_BUILD_TYPE=Release
-"$CMAKE" --build "$nativeBuild"
+mkdir -p "$nativeBuild/lib/arm64-v8a" "$nativeBuild/lib/x86_64"
+for ABI in arm64-v8a x86_64; do
+    "$CMAKE" -S "$jniDir" -B "$nativeBuild/$ABI" -G Ninja \
+        -DCMAKE_MAKE_PROGRAM="$NINJA" \
+        -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+        -DANDROID_ABI=$ABI \
+        -DANDROID_PLATFORM=android-23 \
+        -DCMAKE_BUILD_TYPE=Release
+    "$CMAKE" --build "$nativeBuild/$ABI"
+    cp "$nativeBuild/$ABI/libnative.so" "$nativeBuild/lib/$ABI/libnative.so"
+done
 echo "Native build OK"
 
 build_variant() {
@@ -89,13 +92,14 @@ with zipfile.ZipFile('$BUILD/with-dex.apk', 'a', zipfile.ZIP_DEFLATED) as zf:
     if 'classes.dex' in zf.namelist():
         zf.remove('classes.dex')
     zf.write('$DEX/classes.dex', 'classes.dex')
-    so_path = '$nativeBuild/libnative.so'
-    if os.path.isfile(so_path):
-        arcname = 'lib/arm64-v8a/libnative.so'
-        if arcname in zf.namelist():
-            zf.remove(arcname)
-        zf.write(so_path, arcname)
-        print('Injected libnative.so')
+    for abi in ('arm64-v8a', 'x86_64'):
+        so_path = '$nativeBuild/lib/' + abi + '/libnative.so'
+        if os.path.isfile(so_path):
+            arcname = 'lib/' + abi + '/libnative.so'
+            if arcname in zf.namelist():
+                zf.remove(arcname)
+            zf.write(so_path, arcname)
+            print('Injected libnative.so (' + abi + ')')
 "
 
     echo "=== Aligning ==="

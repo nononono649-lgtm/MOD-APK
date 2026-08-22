@@ -29,7 +29,9 @@ public final class FridaTool {
     private static final int RESIDENT_PORT = 39613;
     private static final String RESIDENT_TOKEN = "mtool-zx91";
     private static final String BINARY_NAME = "mtool_inj";
-    private static final String ASSET_BINARY = BINARY_NAME;
+    private static final String ASSET_BINARY_ARM64 = "mtool_inj";
+    private static final String ASSET_BINARY_X64 = "mtool_inj_x64";
+    private static final String REALM_EMULATED = "--realm=emulated";
     private static final String ASSET_SCRIPT = "resident.js";
     private static final long INJECT_TIMEOUT_MS = 60000;
     private static final long INJECT_WAIT_MS = 90000;
@@ -79,6 +81,15 @@ public final class FridaTool {
     private FridaTool() {
     }
 
+    private static boolean deviceX86() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        return abis != null && abis.length > 0 && abis[0] != null && abis[0].contains("x86");
+    }
+
+    private static String binaryAssetName() {
+        return deviceX86() ? ASSET_BINARY_X64 : ASSET_BINARY_ARM64;
+    }
+
     private static void lg(String m){ Log.d("mtool-frida", m); }
 
     public static void init(Context context) {
@@ -100,7 +111,9 @@ public final class FridaTool {
 
     private static void extractBinary(Context context, File base) throws Exception {
         File out = new File(base, BINARY_NAME);
-        String expectedHash = assetMd5(context, ASSET_BINARY);
+        String assetName = binaryAssetName();
+        boolean isGz = assetName.endsWith(".gz");
+        String expectedHash = assetMd5(context, assetName);
         File stamp = new File(base, BINARY_NAME + ".md5");
         boolean needExtract = !out.exists() || !out.canExecute()
                 || !(stamp.exists() && expectedHash.equals(new String(java.nio.file.Files.readAllBytes(stamp.toPath()), StandardCharsets.UTF_8).trim()));
@@ -110,7 +123,8 @@ public final class FridaTool {
         InputStream in = null;
         OutputStream os = null;
         try {
-            in = context.getAssets().open(ASSET_BINARY);
+            in = context.getAssets().open(assetName);
+            if (isGz) in = new java.util.zip.GZIPInputStream(in);
             os = new FileOutputStream(tmp);
             byte[] buf = new byte[65536];
             int n;
@@ -322,7 +336,8 @@ public final class FridaTool {
             lg("ensure: need inject pid="+pid);            if (injectedPid != pid) {
                 String binPath = new File(binDir, BINARY_NAME).getAbsolutePath();
                 String jsPath = new File(binDir, ASSET_SCRIPT).getAbsolutePath();
-                String cmd = binPath + " -n " + TARGET + " -s " + jsPath + " --runtime=qjs -e";
+                String cmd = binPath + " -n " + TARGET + " -s " + jsPath + " --runtime=qjs"
+                    + (deviceX86() ? " " + REALM_EMULATED : "");
                 ProcessBuilder pb = new ProcessBuilder("su", "-c", cmd);
                 pb.redirectErrorStream(true);
                 Process p = pb.start();
@@ -530,7 +545,8 @@ public final class FridaTool {
             fos.close();
 
             String cmd = new File(binDir, BINARY_NAME).getAbsolutePath()
-                    + " -n " + TARGET + " -s " + scriptFile.getAbsolutePath() + " --runtime=qjs";
+                    + " -n " + TARGET + " -s " + scriptFile.getAbsolutePath() + " --runtime=qjs"
+                    + (deviceX86() ? " " + REALM_EMULATED : "");
             ProcessBuilder pb = new ProcessBuilder("su", "-c", cmd);
             pb.redirectErrorStream(true);
             final Process p = pb.start();
