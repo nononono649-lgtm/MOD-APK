@@ -230,13 +230,14 @@ function parseElectricArg(arg) {
 }
 
 function actElectric(arg) {
-  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
-  if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric';
-  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
-  var myNum = myPtr.readS32();
+  var argEcho = (arg === undefined ? 'undef' : arg);
   var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=0,s=0)';
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric(arg=' + argEcho + ')';
+  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
+  var myNum = myPtr.readS32();
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
   var A = (p.a >= 0) ? p.a : (myNum >>> 0);
@@ -258,13 +259,13 @@ function actElectric(arg) {
 }
 
 function actMago(arg) {
-  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
-  if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem';
-  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
-  var myNum = myPtr.readS32();
+  var argEcho = (arg === undefined ? 'undef' : arg);
   var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=0,s=0)';
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem(arg=' + argEcho + ')';
+  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
   var count = 0;
@@ -300,8 +301,8 @@ function dispatch(action, arg) {
     if (action === 'esco') return actEsco();
     if (action === 'botKick') return actBotKick();
     if (action === 'matchReset') return actMatchReset();
-    if (action === 'electric') return actElectric();
-    if (action === 'mago') return actMago();
+    if (action === 'electric') return actElectric(arg);
+    if (action === 'mago') return actMago(arg);
     if (action === 'nickChange') return actNickChange(arg === undefined ? '' : arg);
     return 'MSG:UNKNOWN_ACTION';
   } catch (e) {
@@ -371,6 +372,16 @@ function handleConnection(conn) {
         idx = byteBuf.indexOf(10);
         continue;
       }
+      // DEBUG: 認証後の行のみエコー (先頭 99999 はアプリ側で無視される)
+      try {
+        var hx = '';
+        for (var q = 0; q < lineBytes.length && q < 64; q++) {
+          var h2 = lineBytes[q].toString(16);
+          while (h2.length < 2) h2 = '0' + h2;
+          hx += h2;
+        }
+        send('99999 L:' + lineBytes.length + ':' + hx);
+      } catch (e) {}
       var sp = line.indexOf(' ');
       var seq, rest;
       if (sp < 0) { seq = line; rest = ''; } else { seq = line.substring(0, sp); rest = line.substring(sp + 1); }
