@@ -206,49 +206,80 @@ function collectRosterUsersRetry(timeoutMs) {
   return last;
 }
 
-function actElectric() {
+
+// arg 形式: "<slot CSV>|<A>,<B>" (空要素はデフォルト扱い)
+function parseElectricArg(arg) {
+  var slots = [];
+  var vals = [];
+  var parts = (arg || '').split('|');
+  if (parts[0] && parts[0].length) {
+    var ss = parts[0].split(',');
+    for (var i = 0; i < ss.length; i++) {
+      var n = parseInt(ss[i], 10);
+      if (!isNaN(n)) slots.push(n);
+    }
+  }
+  if (parts[1] && parts[1].length) {
+    var vs = parts[1].split(',');
+    for (var j = 0; j < vs.length && j < 2; j++) {
+      var v = parseInt(vs[j], 10);
+      vals.push(isNaN(v) ? -1 : (v >>> 0));
+    }
+  }
+  return { slots: slots, a: vals.length > 0 ? vals[0] : -1, b: vals.length > 1 ? vals[1] : -1 };
+}
+
+function actElectric(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
   var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric';
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
-  var myParity = myPtr.add(0xC8).readU8() % 2;
+  var p = parseElectricArg(arg);
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS';
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
+  var A = (p.a >= 0) ? p.a : (myNum >>> 0);
+  var B = (p.b >= 0) ? p.b : (myNum >>> 0);
   var count = 0;
   for (var i = 0; i < r.users.length; i++) {
     var u = r.users[i];
-    if (u.ui.isNull() || u.seq === myNum) continue;
+    if (u.ui.isNull()) continue;
     try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (p.slots.indexOf(slotByte) < 0) continue;
       if (u.ui.add(0x134).readS32() === 16) continue;
-      if ((u.ui.add(0xC8).readU8() % 2) === myParity) continue;
-      fn(u.ui, myNum, myNum);
+      fn(u.ui, A, B);
       count++;
     } catch (e) {}
   }
+  if (count === 0) return 'MSG:NO_TARGETS';
   return 'MSG:ELECTRIC_OK';
 }
 
-function actMago() {
+function actMago(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
   var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem';
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
-  var myParity = myPtr.add(0xC8).readU8() % 2;
+  var p = parseElectricArg(arg);
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS';
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
   var count = 0;
   for (var i = 0; i < r.users.length; i++) {
     var u = r.users[i];
-    if (u.seq === myNum) continue;
     try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (p.slots.indexOf(slotByte) < 0) continue;
+      if (u.seq === myNum) continue;
       if (u.ui.add(0x134).readS32() === 16) continue;
-      if ((u.ui.add(0xC8).readU8() % 2) === myParity) continue;
       fn(myNum, u.seq);
       count++;
     } catch (e) {}
   }
+  if (count === 0) return 'MSG:NO_TARGETS';
   return 'MSG:MAGO_OK';
 }
 

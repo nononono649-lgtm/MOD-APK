@@ -1387,9 +1387,34 @@ public class FloatingMenuService extends Service {
         addFridaUiButton(row2, getString(R.string.frida_match_reset), "matchReset");
         detail.addView(row2);
 
+        LinearLayout rowElec = new LinearLayout(this);
+        rowElec.setOrientation(LinearLayout.HORIZONTAL);
+        rowElec.setPadding(dp(2), dp(3), dp(2), dp(3));
+
+        final EditText elecValA = new EditText(this);
+        final EditText elecValB = new EditText(this);
+        configureNumericInput(elecValA);
+        configureNumericInput(elecValB);
+        LinearLayout.LayoutParams vaLp = new LinearLayout.LayoutParams(0, dp(32), 1);
+        vaLp.setMargins(dp(2), 0, dp(2), 0);
+        rowElec.addView(elecValA, vaLp);
+        rowElec.addView(elecValB, vaLp);
+
+        Button elecBtn = miniButton(getString(R.string.frida_electric));
+        elecBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String a = elecValA.getText() == null ? "" : elecValA.getText().toString().trim();
+                String b = elecValB.getText() == null ? "" : elecValB.getText().toString().trim();
+                runFridaTool("electric", enabledSlotsArg() + "|" + a + "," + b);
+            }
+        });
+        LinearLayout.LayoutParams elecLp = new LinearLayout.LayoutParams(dp(74), dp(32));
+        elecLp.setMargins(dp(4), 0, 0, 0);
+        rowElec.addView(elecBtn, elecLp);
+        detail.addView(rowElec);
+
         LinearLayout rowMago = new LinearLayout(this);
         rowMago.setOrientation(LinearLayout.HORIZONTAL);
-        addFridaUiButton(rowMago, getString(R.string.frida_electric), "electric");
         addFridaUiButton(rowMago, getString(R.string.frida_mago), "mago");
         detail.addView(rowMago);
 
@@ -1462,6 +1487,34 @@ public class FloatingMenuService extends Service {
             }
         }
         return sb.length() == 0 ? null : sb.toString();
+    }
+
+    private void configureNumericInput(EditText et) {
+        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        et.setSingleLine(true);
+        et.setHintTextColor(MUTED);
+        et.setTextColor(TEXT);
+        et.setTextSize(12);
+        et.setTypeface(Typeface.DEFAULT_BOLD);
+        et.setPadding(dp(8), 0, dp(8), 0);
+        et.setBackground(round(Color.rgb(45, 56, 77), dp(8), 0, 0));
+        applyTextStroke(et);
+    }
+
+    /** 敵リストで有効 (ON) になっているスロットの CSV */
+    private String enabledSlotsArg() {
+        StringBuilder sb = new StringBuilder();
+        int count = MemOps.getEnemyCount();
+        for (int i = 0; i < count; i++) {
+            if (MemOps.getEnemyEnabled(i)) {
+                int slot = MemOps.getEnemySlot(i);
+                if (slot >= 0) {
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(slot);
+                }
+            }
+        }
+        return sb.toString();
     }
 
     private void runFridaTool(final String action, final String arg) {
