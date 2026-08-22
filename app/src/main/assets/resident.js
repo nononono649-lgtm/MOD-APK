@@ -27,39 +27,29 @@ function parseSlots(s) {
   return arr;
 }
 
-function actEnemyKick(skipStr) {
+function actEnemyKick(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var myPtr = getMyPtr(lib);
-  if (!myPtr || myPtr.isNull()) return 'MSG:SELF_INFO_NULL';
-  var mySlot = myPtr.add(0xC8).readU8();
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
   if (!kickAddr) return 'MSG:EXPORT_NOT_FOUND:FMatchKickUserSlot';
   var kick = new NativeFunction(kickAddr, 'void', ['uint8']);
-  var myTeam = mySlot % 2;
-  var skipSlots = parseSlots(skipStr);
-  for (var i = 0; i <= 100; i++) {
-    if (i % 2 !== myTeam) {
-      if (skipSlots.indexOf(i) >= 0) continue;
-      try { kick(i); } catch (e) {}
-    }
+  var slots = parseSlotList(arg);
+  if (!slots.length) return 'MSG:NO_TARGETS(s=0)';
+  for (var i = 0; i < slots.length; i++) {
+    try { if (slots[i] >= 0 && slots[i] <= 100) fn2call(kick, slots[i]); } catch (e) {}
   }
   return 'MSG:ENEMY_KICK_OK';
 }
+function fn2call(fn, v){ fn(v); }
 
-function actAllKick(skipStr) {
+function actAllKick(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var myPtr = getMyPtr(lib);
-  if (!myPtr || myPtr.isNull()) return 'MSG:SELF_INFO_NULL';
-  var mySlot = myPtr.add(0xC8).readU8();
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
   if (!kickAddr) return 'MSG:EXPORT_NOT_FOUND:FMatchKickUserSlot';
   var kick = new NativeFunction(kickAddr, 'void', ['uint8']);
-  var skipSlots = parseSlots(skipStr);
-  for (var i = 0; i <= 100; i++) {
-    if (i !== mySlot) {
-      if (skipSlots.indexOf(i) >= 0) continue;
-      try { kick(i); } catch (e) {}
-    }
+  var slots = parseSlotList(arg);
+  if (!slots.length) return 'MSG:NO_TARGETS(s=0)';
+  for (var i = 0; i < slots.length; i++) {
+    try { if (slots[i] >= 0 && slots[i] <= 100) fn2call(kick, slots[i]); } catch (e) {}
   }
   return 'MSG:ALL_KICK_OK';
 }
