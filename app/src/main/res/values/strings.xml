@@ -86,6 +86,7 @@
     <string name="frida_bot_kick">Bot Kick</string>
     <string name="frida_match_reset">Match Reset</string>
     <string name="frida_electric">Electric</string>
+    <string name="frida_no_targets">No targets selected</string>
     <string name="frida_mago">Mago</string>
     <string name="frida_nickname_hint">Nickname</string>
     <string name="frida_change">Change</string>

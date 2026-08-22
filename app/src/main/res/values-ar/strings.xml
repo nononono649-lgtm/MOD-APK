@@ -71,6 +71,7 @@
     <string name="frida_bot_kick_ok">اكتمل طرد البوتات</string>
     <string name="frida_match_reset_ok">اكتمل إعادة تعيين المباراة</string>
     <string name="frida_electric">صعق كهربائي</string>
+    <string name="frida_no_targets">لا توجد أهداف محددة</string>
     <string name="frida_mago">ماغو</string>
     <string name="frida_nick_change_ok">اكتمل تغيير الاسم</string>
     <string name="frida_module_not_found">libMyGame.so غير موجود</string>

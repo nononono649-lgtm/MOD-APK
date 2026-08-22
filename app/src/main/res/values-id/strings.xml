@@ -71,6 +71,7 @@
     <string name="frida_bot_kick_ok">Kick bot selesai</string>
     <string name="frida_match_reset_ok">Reset pertandingan selesai</string>
     <string name="frida_electric">Elektrik</string>
+    <string name="frida_no_targets">Tidak ada target yang dipilih</string>
     <string name="frida_mago">Mago</string>
     <string name="frida_nick_change_ok">Penggantian nama selesai</string>
     <string name="frida_module_not_found">libMyGame.so tidak ditemukan</string>

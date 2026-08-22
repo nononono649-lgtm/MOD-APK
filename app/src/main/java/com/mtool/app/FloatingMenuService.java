@@ -1556,6 +1556,7 @@ public class FloatingMenuService extends Service {
             case "SELF_INFO_NULL": return getString(R.string.frida_self_info_null);
             case "FRIDA_EXECUTED": return getString(R.string.frida_executed);
             case "FRIDA_FAILED": return getString(R.string.frida_failed, parseIntArg(arg, 0));
+            case "NO_TARGETS": return getString(R.string.frida_no_targets);
             default: return msg;
         }
     }
