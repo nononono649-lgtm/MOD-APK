@@ -31,25 +31,29 @@ function actEnemyKick(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
   if (!kickAddr) return 'MSG:EXPORT_NOT_FOUND:FMatchKickUserSlot';
+  var mySlot = getMySlot();
+  if (mySlot < 0) return 'MSG:SELF_INFO_NULL';
   var kick = new NativeFunction(kickAddr, 'void', ['uint8']);
-  var slots = parseSlotList(arg);
-  if (!slots.length) return 'MSG:NO_TARGETS(s=0)';
-  for (var i = 0; i < slots.length; i++) {
-    try { if (slots[i] >= 0 && slots[i] <= 100) fn2call(kick, slots[i]); } catch (e) {}
+  var myTeam = mySlot % 2;
+  for (var i = 0; i <= 9; i++) {
+    if ((i % 2) !== myTeam) {
+      try { kick(i); } catch (e) {}
+    }
   }
   return 'MSG:ENEMY_KICK_OK';
 }
-function fn2call(fn, v){ fn(v); }
 
 function actAllKick(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
   if (!kickAddr) return 'MSG:EXPORT_NOT_FOUND:FMatchKickUserSlot';
+  var mySlot = getMySlot();
+  if (mySlot < 0) return 'MSG:SELF_INFO_NULL';
   var kick = new NativeFunction(kickAddr, 'void', ['uint8']);
-  var slots = parseSlotList(arg);
-  if (!slots.length) return 'MSG:NO_TARGETS(s=0)';
-  for (var i = 0; i < slots.length; i++) {
-    try { if (slots[i] >= 0 && slots[i] <= 100) fn2call(kick, slots[i]); } catch (e) {}
+  for (var i = 0; i <= 99; i++) {
+    if (i !== mySlot) {
+      try { kick(i); } catch (e) {}
+    }
   }
   return 'MSG:ALL_KICK_OK';
 }
@@ -262,6 +266,19 @@ function actMago(arg) {
   }
   if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ',sl=' + sl + ',dd=' + dd + ',sf=' + sf + ',fe=' + fe + ',err=' + ferr + ')';
   return 'MSG:MAGO_OK';
+}
+
+function getMySlot() {
+  try {
+    if (myBase !== null) return ptr(myBase).add(0xC8).readU8();
+  } catch (e) {}
+  try {
+    var lib = findLib();
+    var f = lib.findExportByName('_ZN5Cloud10CameraData24GetCameraUserInformationEv');
+    var p = new NativeFunction(f, 'pointer', [])();
+    if (!p || p.isNull()) return -1;
+    return p.add(0xC8).readU8();
+  } catch (e) { return -1; }
 }
 
 function getMyUserInfo(lib) {

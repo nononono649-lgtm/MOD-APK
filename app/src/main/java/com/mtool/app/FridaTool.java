@@ -388,6 +388,12 @@ public final class FridaTool {
     }
 
     private static void execResident(String action, String arg, Callback cb) {
+        // コマンド前に最新の自ベースを通知 (ネイティブは毎tick再読込のため常に新鮮)
+        long sb = MemOps.getSelfBase();
+        if (sb > 0) {
+            long bseq = seqGen.incrementAndGet();
+            writeLine(bseq + " setbase " + Long.toHexString(sb));
+        }
         String body = action + (arg != null && !arg.isEmpty() ? " " + arg : "");
         long s = seqGen.incrementAndGet();
         Pending p = new Pending(cb);

@@ -1448,9 +1448,8 @@ public class FloatingMenuService extends Service {
         button.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String a;
-                if ("electric".equals(action) || "mago".equals(action)
-                        || "enemyKick".equals(action) || "allKick".equals(action)) a = enabledSlotsArg();
-                else a = fridaKickArg(action);
+                if ("electric".equals(action) || "mago".equals(action)) a = enabledSlotsArg();
+                else a = null;
                 runFridaTool(action, a);
             }
         });
