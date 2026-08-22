@@ -35,6 +35,7 @@ function actEnemyKick(arg) {
   if (mySlot < 0) return 'MSG:SELF_INFO_NULL';
   var kick = new NativeFunction(kickAddr, 'void', ['uint8']);
   var myTeam = mySlot % 2;
+  send('99999 EK mySlot=' + mySlot + ' myBase=' + myBase);
   for (var i = 0; i <= 9; i++) {
     if ((i % 2) !== myTeam) {
       try { kick(i); } catch (e) {}

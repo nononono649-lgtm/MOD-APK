@@ -366,7 +366,7 @@ public final class FridaTool {
                     long sb = MemOps.getSelfBase();
                     if (sb > 0) {
                         long sseq = seqGen.incrementAndGet();
-                        writeLine(sseq + " setbase " + Long.toHexString(sb));
+                        writeLine(sseq + " setbase 0x" + Long.toHexString(sb));
                         lg("setbase sent: " + Long.toHexString(sb));
                     }
                     break;
