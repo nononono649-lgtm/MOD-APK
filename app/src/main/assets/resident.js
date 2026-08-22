@@ -236,7 +236,7 @@ function actElectric(arg) {
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
   var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS';
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=0,s=0)';
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
   var A = (p.a >= 0) ? p.a : (myNum >>> 0);
@@ -253,7 +253,7 @@ function actElectric(arg) {
       count++;
     } catch (e) {}
   }
-  if (count === 0) return 'MSG:NO_TARGETS';
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + p.slots.length + ')';
   return 'MSG:ELECTRIC_OK';
 }
 
@@ -264,7 +264,7 @@ function actMago(arg) {
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
   var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS';
+  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=0,s=0)';
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
   var count = 0;
@@ -279,7 +279,7 @@ function actMago(arg) {
       count++;
     } catch (e) {}
   }
-  if (count === 0) return 'MSG:NO_TARGETS';
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + p.slots.length + ')';
   return 'MSG:MAGO_OK';
 }
 

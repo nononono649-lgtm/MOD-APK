@@ -1541,6 +1541,8 @@ public class FloatingMenuService extends Service {
     private String translateFridaMessage(String msg) {
         if (msg == null || !msg.startsWith("MSG:")) return msg == null ? "" : msg;
         String body = msg.substring(4);
+        int paren = body.indexOf('(');
+        if (paren > 0) body = body.substring(0, paren);
         int colon = body.indexOf(':');
         String code = colon > 0 ? body.substring(0, colon) : body;
         String arg = colon > 0 ? body.substring(colon + 1) : null;
