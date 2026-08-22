@@ -133,7 +133,8 @@ public class FloatingMenuService extends Service {
 
     private static long loopIntervalFor(String action) {
         if ("esco".equals(action)) return 200;
-        if ("electric".equals(action) || "mago".equals(action)) return 5000;
+        if ("electric".equals(action)) return 5000;
+        if ("mago".equals(action)) return 6000;
         if ("enemyKick".equals(action) || "allKick".equals(action) || "botKick".equals(action)) return 2000;
         return 1000;
     }
