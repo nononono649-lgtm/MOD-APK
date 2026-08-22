@@ -114,18 +114,22 @@ public class FloatingMenuService extends Service {
     private boolean updatingEnemySwitches = false;
     private boolean kickLoopOn = false;
     private String kickLoopAction = null;
-    private String kickLoopArg = null;
     private TextView kickLoopTargetView;
     private Switch kickLoopSwitch;
     private final Runnable kickLoopRunnable = new Runnable() {
         @Override public void run() {
             if (!kickLoopOn) return;
             if (kickLoopAction != null && MemOps.isConnected()) {
-                FridaTool.run(kickLoopAction, kickLoopArg, null);
+                FridaTool.run(kickLoopAction, loopArgFor(kickLoopAction), null);
             }
             handler.postDelayed(this, loopIntervalFor(kickLoopAction));
         }
     };
+
+    private String loopArgFor(String action) {
+        if ("electric".equals(action) || "mago".equals(action)) return enabledSlotsArg();
+        return null;
+    }
 
     private static long loopIntervalFor(String action) {
         if ("esco".equals(action)) return 200;
@@ -145,7 +149,7 @@ public class FloatingMenuService extends Service {
         handler.removeCallbacks(kickLoopRunnable);
         updateKickLoopTargetView();
         if (kickLoopAction != null && MemOps.isConnected()) {
-            FridaTool.run(kickLoopAction, kickLoopArg, null);
+            FridaTool.run(kickLoopAction, loopArgFor(kickLoopAction), null);
         }
         handler.postDelayed(kickLoopRunnable, loopIntervalFor(kickLoopAction));
     }
@@ -160,7 +164,6 @@ public class FloatingMenuService extends Service {
         if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)
                 && !"electric".equals(action) && !"mago".equals(action) && !"esco".equals(action)) return;
         kickLoopAction = action;
-        kickLoopArg = arg;
         updateKickLoopTargetView();
     }
 
