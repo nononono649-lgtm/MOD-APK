@@ -70,6 +70,8 @@
     <string name="frida_esco_done">Distruzione e cura completate</string>
     <string name="frida_bot_kick_ok">Kick bot completato</string>
     <string name="frida_match_reset_ok">Reset della partita completato</string>
+    <string name="frida_electric">Elettrico</string>
+    <string name="frida_mago">Mago</string>
     <string name="frida_nick_change_ok">Cambio nome completato</string>
     <string name="frida_module_not_found">libMyGame.so non trovato</string>
     <string name="frida_export_not_found">%1$s non trovato</string>

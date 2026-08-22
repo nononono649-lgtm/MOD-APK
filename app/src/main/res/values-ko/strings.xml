@@ -70,6 +70,8 @@
     <string name="frida_esco_done">파괴 및 회복 완료</string>
     <string name="frida_bot_kick_ok">봇 킥 완료</string>
     <string name="frida_match_reset_ok">매치 리셋 완료</string>
+    <string name="frida_electric">일렉</string>
+    <string name="frida_mago">마고</string>
     <string name="frida_nick_change_ok">이름 변경 완료</string>
     <string name="frida_module_not_found">libMyGame.so을 찾을 수 없습니다</string>
     <string name="frida_export_not_found">%1$s을 찾을 수 없습니다</string>

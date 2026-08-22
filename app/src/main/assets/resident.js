@@ -122,6 +122,130 @@ function actNickChange(name) {
   return 'MSG:NICK_CHANGE_OK';
 }
 
+// ---- ロスター走査 (Manager::User デコード → UserInfoManager 列挙) ----
+// 失敗はキャッシュしない (ゲーム起動直後はシンボル/メモリが読めないことがあるため)
+var _slotMgrResolved = false;
+var _slotMgrAddr = null;
+var _slotMgrErr = '';
+
+function resolveSlotMgrAddr(lib) {
+  if (_slotMgrResolved) return _slotMgrAddr;
+  try {
+    var f = lib.findExportByName('_ZN7Manager4UserEv');
+    if (!f) { _slotMgrErr = 'no-export'; return null; }
+    var insn0 = f.readU32();
+    var insn1 = f.add(4).readU32();
+    var insn2 = f.add(8).readU32();
+    var insn3 = f.add(12).readU32();
+    if (((insn0 & 0x9F000000) >>> 0) !== 0x90000000) { _slotMgrErr = 'not-adrp:' + (insn0 >>> 0).toString(16); return null; }
+    var imm = ((insn0 >>> 5) & 0x7FFFF) << 2 | ((insn0 >>> 29) & 0x3);
+    if (imm & 0x100000) imm -= 0x200000;
+    if (((insn1 & 0xFFC00000) >>> 0) !== 0xF9400000) { _slotMgrErr = 'not-ldr:' + (insn1 >>> 0).toString(16); return null; }
+    if ((insn2 >>> 0) !== 0xF9400000 || (insn3 >>> 0) !== 0xD65F03C0) { _slotMgrErr = 'tail:' + (insn2 >>> 0).toString(16) + '/' + (insn3 >>> 0).toString(16); return null; }
+    var off = ((insn1 >>> 10) & 0xFFF) * 8;
+    // NativePointer.and/sub は環境により非対応のため文字列でページ計算
+    var fstr = f.toString();
+    if (fstr.indexOf('0x') === 0) fstr = fstr.substring(2);
+    while (fstr.length < 4) fstr = '0' + fstr;
+    var pageStr = '0x' + fstr.substring(0, fstr.length - 3) + '000';
+    var page = ptr(pageStr);
+    var delta = imm * 4096 + off;
+    var addr = (imm >= 0) ? page.add(delta) : page.sub(-delta);
+    _slotMgrAddr = addr;
+    _slotMgrResolved = true;
+    _slotMgrErr = '';
+    return addr;
+  } catch (e) {
+    _slotMgrErr = 'exc:' + e;
+    return null;
+  }
+}
+
+function collectRosterUsers() {
+  var lib = findLib();
+  if (!lib) return { err: 'MSG:MODULE_NOT_FOUND', users: [] };
+  var slotMgr = resolveSlotMgrAddr(lib);
+  if (!slotMgr) return { err: 'MSG:SLOT_MGR_NOT_FOUND(' + _slotMgrErr + ')', users: [] };
+  var mgr = slotMgr.readPointer();
+  if (mgr.isNull()) return { err: 'MSG:MGR_NULL', users: [] };
+  var modulus = mgr.add(8).readU32();
+  var bucketArr = mgr.readPointer();
+  if (modulus === 0 || modulus > 4096 || bucketArr.isNull()) {
+    return { err: 'MSG:MGR_INVALID(sm=' + slotMgr + ' mgr=' + mgr + ' mod=' + modulus + ')', users: [] };
+  }
+  var users = [];
+  for (var b = 0; b < modulus; b++) {
+    var node = bucketArr.add(b * 8).readPointer();
+    var guard = 0;
+    while (!node.isNull() && guard < 512 && users.length < 64) {
+      try {
+        users.push({
+          ui: node.add(0x10).readPointer(),
+          seq: node.add(8).readU32()
+        });
+        node = node.readPointer();
+        guard++;
+      } catch (e) { break; }
+    }
+  }
+  return { users: users };
+}
+
+function actElectric() {
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric';
+  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
+  var myNum = myPtr.readS32();
+  var myParity = myPtr.add(0xC8).readU8() % 2;
+  var r = collectRosterUsers(); if (r.err) return r.err;
+  var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    if (u.ui.isNull() || u.seq === myNum) continue;
+    try {
+      if (u.ui.add(0x134).readS32() === 16) continue;
+      if ((u.ui.add(0xC8).readU8() % 2) === myParity) continue;
+      fn(u.ui, myNum, myNum);
+      count++;
+    } catch (e) {}
+  }
+  return 'MSG:ELECTRIC_OK';
+}
+
+function actMago() {
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem';
+  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
+  var myNum = myPtr.readS32();
+  var myParity = myPtr.add(0xC8).readU8() % 2;
+  var r = collectRosterUsers(); if (r.err) return r.err;
+  var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    if (u.seq === myNum) continue;
+    try {
+      if (u.ui.add(0x134).readS32() === 16) continue;
+      if ((u.ui.add(0xC8).readU8() % 2) === myParity) continue;
+      fn(myNum, u.seq);
+      count++;
+    } catch (e) {}
+  }
+  return 'MSG:MAGO_OK';
+}
+
+function getMyUserInfo(lib) {
+  var f = lib.findExportByName('_ZN5Cloud10CameraData24GetCameraUserInformationEv');
+  if (!f) return null;
+  var fn = new NativeFunction(f, 'pointer', []);
+  var p = fn();
+  if (!p || p.isNull()) return null;
+  return p;
+}
+
 function dispatch(action, arg) {
   try {
     if (action === 'ping') return 'pong';
@@ -130,6 +254,8 @@ function dispatch(action, arg) {
     if (action === 'esco') return actEsco();
     if (action === 'botKick') return actBotKick();
     if (action === 'matchReset') return actMatchReset();
+    if (action === 'electric') return actElectric();
+    if (action === 'mago') return actMago();
     if (action === 'nickChange') return actNickChange(arg === undefined ? '' : arg);
     return 'MSG:UNKNOWN_ACTION';
   } catch (e) {
@@ -172,13 +298,15 @@ function handleConnection(conn) {
   var byteBuf = [];
   var input = conn.input;
   var output = conn.output;
+  // 書き込みは前回完了後に逐次実行 (同時 write の Promise 棄却防止)
+  var writeQueue = Promise.resolve();
   function send(s) {
-    try {
-      var u8 = new Uint8Array(s.length + 1);
-      for (var i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i) & 0xff;
-      u8[s.length] = 10;
-      output.write(u8.buffer);
-    } catch (e) {}
+    var u8 = new Uint8Array(s.length + 1);
+    for (var i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i) & 0xff;
+    u8[s.length] = 10;
+    writeQueue = writeQueue.then(function () {
+      try { return output.write(u8.buffer); } catch (e) {}
+    }, function () {});
   }
   function pump() {
     var idx = byteBuf.indexOf(10);

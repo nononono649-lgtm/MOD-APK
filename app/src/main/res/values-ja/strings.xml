@@ -75,6 +75,8 @@
     <string name="frida_esco">エスコ</string>
     <string name="frida_bot_kick">ボットキック</string>
     <string name="frida_match_reset">試合リセット</string>
+    <string name="frida_electric">電気</string>
+    <string name="frida_mago">マゴ</string>
     <string name="frida_nickname_hint">ニックネーム</string>
     <string name="frida_change">変更</string>
     <string name="kick_loop">ループ</string>

@@ -70,6 +70,8 @@
     <string name="frida_esco_done">Phá hủy và hồi phục hoàn tất</string>
     <string name="frida_bot_kick_ok">Đã kick bot xong</string>
     <string name="frida_match_reset_ok">Đã reset trận đấu xong</string>
+    <string name="frida_electric">Điện</string>
+    <string name="frida_mago">Mago</string>
     <string name="frida_nick_change_ok">Đã đổi tên xong</string>
     <string name="frida_module_not_found">Không tìm thấy libMyGame.so</string>
     <string name="frida_export_not_found">Không tìm thấy %1$s</string>

@@ -54,32 +54,79 @@ static const XASymPatch XA_PATCHES[] = {
     { SYM_GET_BODY_DMG,       0x000, XA_BODY_ONEPUNCH_OFF,0x1e2e1000 }, // fmov s0,#1.0
 };
 
+// ゲーム更新で命令が関数内/近傍に移動しても自動追従できるよう、
+// シンボル先頭から 64KB をバルク読みして期待命令を全走査する。
+// 複数ヒット時は既知 delta (p->rel) に最も近いものを採用する。
+#define XA_SCAN_BYTES 0x10000ULL
+
 static uint64_t resolve_xa(const XASymPatch *p, uint64_t xa_base) {
     uint64_t sv = sym_find(p->sym);
-    if (sv) {
-        uint64_t addr = sym_base() + sv + p->rel;
-        if (p->expect) {
-            uint32_t insn = mem_read_dword(addr);
-            if (insn != p->expect) {
-                uint64_t found = 0;
-                uint64_t fs = sym_base() + sv;
-                for (int i = 0; i < 1024; i++) {
-                    uint32_t v = mem_read_dword(fs + (uint64_t)i * 4);
-                    if (v == p->expect) { found = fs + (uint64_t)i * 4; break; }
-                }
-                if (found) {
-                    LOGD("resolve_xa: %s rel shifted, found @0x%llx (was 0x%llx)", p->sym, found, addr);
-                    addr = found;
-                } else {
-                    LOGD("resolve_xa: %s expect 0x%08x missing, fallback 0x%llx", p->sym, p->expect, xa_base + p->def);
-                    return xa_base + p->def;
-                }
+    if (!sv) {
+        LOGD("resolve_xa: %s not found, fallback 0x%llx", p->sym,
+             (unsigned long long)(xa_base + p->def));
+        return xa_base + p->def;
+    }
+    uint64_t fs = sym_base() + sv;
+    uint64_t first = fs + p->rel;
+
+    static uint8_t scanbuf[XA_SCAN_BYTES];
+    if (!mem_read_buf(fs, scanbuf, XA_SCAN_BYTES)) {
+        LOGD("resolve_xa: %s range read failed, fallback 0x%llx", p->sym,
+             (unsigned long long)(xa_base + p->def));
+        return xa_base + p->def;
+    }
+
+    // fast path: 既知 delta の位置が期待命令のまま (通常ケース)
+    if (p->expect) {
+        uint32_t insn = (uint32_t)scanbuf[p->rel]
+                | ((uint32_t)scanbuf[p->rel + 1] << 8)
+                | ((uint32_t)scanbuf[p->rel + 2] << 16)
+                | ((uint32_t)scanbuf[p->rel + 3] << 24);
+        if (insn == p->expect) {
+            LOGD("resolve_xa: %s => +0x%llx (delta ok)", p->sym,
+                 (unsigned long long)p->rel);
+            return first;
+        }
+    } else {
+        return first;
+    }
+
+    // シフト検出: 全範囲走査し既知 delta に最も近いヒットを採用
+    long relW = (long)(p->rel / 4);
+    long bestDist = -1;
+    long bestOff = -1;
+    int hits = 0;
+    for (long off = 0; off + 4 <= (long)XA_SCAN_BYTES; off += 4) {
+        uint32_t v = (uint32_t)scanbuf[off]
+                | ((uint32_t)scanbuf[off + 1] << 8)
+                | ((uint32_t)scanbuf[off + 2] << 16)
+                | ((uint32_t)scanbuf[off + 3] << 24);
+        if (v == p->expect) {
+            hits++;
+            long d = off / 4 - relW;
+            if (d < 0) d = -d;
+            if (bestDist < 0 || d < bestDist) {
+                bestDist = d;
+                bestOff = off;
             }
         }
-        LOGD("resolve_xa: %s => 0x%llx", p->sym, addr);
+    }
+    if (bestOff >= 0) {
+        uint64_t addr = fs + (uint64_t)bestOff;
+        LOGD("resolve_xa: %s shifted: known delta +0x%llx -> found +0x%llx (hits=%d)",
+             p->sym, (unsigned long long)p->rel,
+             (unsigned long long)bestOff, hits);
         return addr;
     }
-    LOGD("resolve_xa: %s not found, fallback 0x%llx", p->sym, xa_base + p->def);
+    {
+        // 診断: 静的フォールバック先の実バイトを確認 (想定定数と一致するか)
+        uint64_t defaddr = xa_base + p->def;
+        uint8_t db[4] = {0,0,0,0};
+        mem_read_buf(defaddr, db, 4);
+        LOGD("resolve_xa: %s expect %08x not found in +%llu; fallback @%llx bytes=%02x%02x%02x%02x",
+             p->sym, p->expect, (unsigned long long)XA_SCAN_BYTES,
+             (unsigned long long)defaddr, db[3], db[2], db[1], db[0]);
+    }
     return xa_base + p->def;
 }
 
@@ -156,19 +203,41 @@ static uint64_t ldr_imm_off(uint32_t insn) {
     return ((uint64_t)((insn >> 10) & 0xFFF)) * scale;
 }
 
-static void verify_roster_offsets(uint64_t xa_base) {
+// GetUserBy* の命令デコードから導出した動的オフセット。
+// 0 のフィールドは静的デフォルト (ROSTER_*_OFF) へフォールバックする。
+static struct {
+    uint64_t bucket, modulus, size, list_head;
+} g_roster_dyn;
+
+static int roster_off_sane(uint64_t off) {
+    return off > 0 && off <= 0x400;
+}
+
+static uint64_t roster_bucket_off(void) {
+    return roster_off_sane(g_roster_dyn.bucket) ? g_roster_dyn.bucket : ROSTER_BUCKET_OFF;
+}
+static uint64_t roster_modulus_off(void) {
+    return roster_off_sane(g_roster_dyn.modulus) ? g_roster_dyn.modulus : ROSTER_MODULUS_OFF;
+}
+static uint64_t roster_size_off(void) {
+    return roster_off_sane(g_roster_dyn.size) ? g_roster_dyn.size : ROSTER_SIZE_OFF;
+}
+
+static void derive_roster_offsets(uint64_t xa_base) {
     (void)xa_base;
+    memset(&g_roster_dyn, 0, sizeof(g_roster_dyn));
+    int got_seq = 0, got_size = 0;
     uint64_t sv = sym_find(SYM_UIM_GET_BY_SEQ);
     if (sv != 0) {
         uint64_t f = sym_base() + sv;
         uint32_t i0 = mem_read_dword(f);      // ldr x4,[x0,#imm] -> modulus
         uint32_t i2 = mem_read_dword(f + 8);  // ldr x2,[x0]      -> bucket
-        uint64_t mod_off = ldr_imm_off(i0);
-        uint64_t bkt_off = ldr_imm_off(i2);
-        if (bkt_off != ROSTER_BUCKET_OFF || mod_off != ROSTER_MODULUS_OFF) {
-            LOGD("WARN: roster offsets shifted bucket=%llx->%llx modulus=%llx->%llx (GetUserByUserSeq)", (unsigned long long)ROSTER_BUCKET_OFF, (unsigned long long)bkt_off, (unsigned long long)ROSTER_MODULUS_OFF, (unsigned long long)mod_off);
-        } else {
-            LOGD("verify_roster: GetUserByUserSeq bucket=%llx modulus=%llx OK", (unsigned long long)bkt_off, (unsigned long long)mod_off);
+        uint64_t mo = ldr_imm_off(i0);
+        uint64_t bo = ldr_imm_off(i2);
+        if (mo > 0 && mo <= 0x400 && bo <= 0x400) {
+            g_roster_dyn.modulus = mo;
+            g_roster_dyn.bucket = bo;
+            got_seq = 1;
         }
     }
     sv = sym_find(SYM_UIM_SIZE);
@@ -176,19 +245,27 @@ static void verify_roster_offsets(uint64_t xa_base) {
         uint64_t f = sym_base() + sv;
         uint32_t i0 = mem_read_dword(f);      // ldr w0,[x0,#imm] -> size
         uint64_t sz_off = ldr_imm_off(i0);
-        if (sz_off != ROSTER_SIZE_OFF) {
-            LOGD("WARN: roster size offset shifted %llx->%llx (Size)", (unsigned long long)ROSTER_SIZE_OFF, (unsigned long long)sz_off);
-        } else {
-            LOGD("verify_roster: Size off=%llx OK", (unsigned long long)sz_off);
+        if (sz_off > 0 && sz_off <= 0x400) {
+            g_roster_dyn.size = sz_off;
+            got_size = 1;
         }
     }
     sv = sym_find(SYM_UIM_GET_BY_ORDER);
     if (sv != 0) {
         uint64_t f = sym_base() + sv;
-        uint32_t i0 = mem_read_dword(f);      // ldr x2,[x0,#imm] -> list head off
+        uint32_t i0 = mem_read_dword(f);      // ldr x2,[x0,#imm] -> node list head
         uint64_t lst_off = ldr_imm_off(i0);
-        LOGD("verify_roster: GetUserByOrder list_off=%llx", (unsigned long long)lst_off);
+        if (lst_off > 0 && lst_off <= 0x400) g_roster_dyn.list_head = lst_off;
+        LOGD("derive_roster: GetUserByOrder list_off=%llx", (unsigned long long)lst_off);
     }
+    LOGD("derive_roster: bucket=%llx->%llx modulus=%llx->%llx size=%llx->%llx (seq=%d size=%d)",
+         (unsigned long long)ROSTER_BUCKET_OFF,
+         (unsigned long long)(g_roster_dyn.bucket ? g_roster_dyn.bucket : ROSTER_BUCKET_OFF),
+         (unsigned long long)ROSTER_MODULUS_OFF,
+         (unsigned long long)(g_roster_dyn.modulus ? g_roster_dyn.modulus : ROSTER_MODULUS_OFF),
+         (unsigned long long)ROSTER_SIZE_OFF,
+         (unsigned long long)(g_roster_dyn.size ? g_roster_dyn.size : ROSTER_SIZE_OFF),
+         got_seq, got_size);
 }
 
 void hacks_resolve_roster(GameState *gs) {
@@ -202,7 +279,7 @@ void hacks_resolve_roster(GameState *gs) {
         gs->roster_slot_mgr = 0;
         gs->roster_resolved = false;
     }
-    verify_roster_offsets(gs->xa_start);
+    derive_roster_offsets(gs->xa_start);
 }
 
 double now_seconds(void) {
@@ -586,9 +663,9 @@ bool hacks_scan_enemies(const ToggleState *ts, GameState *gs, EnemyInfo *enemies
     g_enemy_room_base = mgr;
     if (mgr == 0) { LOGD("roster: mgr null (slot=0x%llx)", (unsigned long long)slot); return false; }
 
-    uint64_t bucket_array = mem_read_u64(mgr + ROSTER_BUCKET_OFF);
-    uint32_t modulus = mem_read_dword(mgr + ROSTER_MODULUS_OFF);
-    uint32_t size_cnt = mem_read_dword(mgr + ROSTER_SIZE_OFF);
+    uint64_t bucket_array = mem_read_u64(mgr + roster_bucket_off());
+    uint32_t modulus = mem_read_dword(mgr + roster_modulus_off());
+    uint32_t size_cnt = mem_read_dword(mgr + roster_size_off());
     LOGD("roster: mgr=0x%llx bucket=0x%llx modulus=%u size=%u",
          (unsigned long long)mgr, (unsigned long long)bucket_array, modulus, size_cnt);
     if (bucket_array == 0 || modulus == 0 || modulus > 4096) return false;
@@ -660,6 +737,14 @@ bool hacks_scan_enemies(const ToggleState *ts, GameState *gs, EnemyInfo *enemies
 
     LOGD("roster: found=%d raw=%d dup=%d magic=%d id=%d name=%d bot=%d team=%d match=%d",
          nfound, c_raw, c_dup, c_magic, c_id, c_name, c_bot, c_team, (int)have_enemy_parity);
+    if (nfound == 0 && size_cnt > 1) {
+        LOGD("WARN: roster empty walk (size=%u modulus=%u bucket_off=%llu mod_off=%llu sz_off=%llu)"
+             " - offsets may be stale, check derive_roster log",
+             size_cnt, modulus,
+             (unsigned long long)roster_bucket_off(),
+             (unsigned long long)roster_modulus_off(),
+             (unsigned long long)roster_size_off());
+    }
     for (int i = 0; i < nfound && i < max_count; i++) {
         enemies[i] = found[i];
     }

@@ -150,7 +150,8 @@ public class FloatingMenuService extends Service {
     }
 
     private void recordKickPress(String action, String arg) {
-        if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)) return;
+        if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)
+                && !"electric".equals(action) && !"mago".equals(action)) return;
         kickLoopAction = action;
         kickLoopArg = arg;
         updateKickLoopTargetView();
@@ -166,6 +167,8 @@ public class FloatingMenuService extends Service {
         if ("enemyKick".equals(kickLoopAction)) name = getString(R.string.frida_enemy_kick);
         else if ("allKick".equals(kickLoopAction)) name = getString(R.string.frida_all_kick);
         else if ("botKick".equals(kickLoopAction)) name = getString(R.string.frida_bot_kick);
+        else if ("electric".equals(kickLoopAction)) name = getString(R.string.frida_electric);
+        else if ("mago".equals(kickLoopAction)) name = getString(R.string.frida_mago);
         else name = "-";
         kickLoopTargetView.setText(name);
     }
@@ -1380,6 +1383,12 @@ public class FloatingMenuService extends Service {
         addFridaUiButton(row2, getString(R.string.frida_bot_kick), "botKick");
         addFridaUiButton(row2, getString(R.string.frida_match_reset), "matchReset");
         detail.addView(row2);
+
+        LinearLayout rowMago = new LinearLayout(this);
+        rowMago.setOrientation(LinearLayout.HORIZONTAL);
+        addFridaUiButton(rowMago, getString(R.string.frida_electric), "electric");
+        addFridaUiButton(rowMago, getString(R.string.frida_mago), "mago");
+        detail.addView(rowMago);
 
         LinearLayout row3 = new LinearLayout(this);
         row3.setOrientation(LinearLayout.HORIZONTAL);

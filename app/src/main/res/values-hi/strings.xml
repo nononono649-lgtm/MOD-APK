@@ -70,6 +70,8 @@
     <string name="frida_esco_done">विनाश और उपचार पूर्ण</string>
     <string name="frida_bot_kick_ok">बॉट किक पूर्ण</string>
     <string name="frida_match_reset_ok">मैच रीसेट पूर्ण</string>
+    <string name="frida_electric">इलेक्ट्रिक</string>
+    <string name="frida_mago">मागो</string>
     <string name="frida_nick_change_ok">नाम बदलाव पूर्ण</string>
     <string name="frida_module_not_found">libMyGame.so नहीं मिला</string>
     <string name="frida_export_not_found">%1$s नहीं मिला</string>
