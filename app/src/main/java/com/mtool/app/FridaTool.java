@@ -363,6 +363,12 @@ public final class FridaTool {
                     lg("ensure: CONNECTED");
                     connectedNow = true;
                     residentAlive = true;
+                    long sb = MemOps.getSelfBase();
+                    if (sb > 0) {
+                        long sseq = seqGen.incrementAndGet();
+                        writeLine(sseq + " setbase " + Long.toHexString(sb));
+                        lg("setbase sent: " + Long.toHexString(sb));
+                    }
                     break;
                 }
                 try { Thread.sleep(400); } catch (InterruptedException e) { break; }

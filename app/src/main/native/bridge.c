@@ -368,6 +368,15 @@ Java_com_mtool_app_MemOps_nativeGetAttachedPid(JNIEnv *env, jclass clazz) {
     return (jint)pid;
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_mtool_app_MemOps_nativeGetSelfBase(JNIEnv *env, jclass clazz) {
+    (void)env; (void)clazz;
+    pthread_mutex_lock(&g_mutex);
+    jlong v = g_gs.base_valid ? (jlong)g_gs.base_addr : 0;
+    pthread_mutex_unlock(&g_mutex);
+    return v;
+}
+
 JNIEXPORT jint JNICALL
 Java_com_mtool_app_MemOps_nativeGetEnemyCount(JNIEnv *env, jclass clazz) {
     (void)env; (void)clazz;

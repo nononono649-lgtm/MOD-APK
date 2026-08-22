@@ -3,6 +3,15 @@
 var PORT = 39613;
 var TOKEN = 'mtool-zx91';
 
+var myBase = null;   // 自分の UserInfor ベース (ネイティブから通知、死亡時も有効)
+
+function getMyPtr(lib) {
+  if (myBase !== null) {
+    var p = ptr(myBase);
+    if (!p.isNull()) return p;
+  }
+  return getMyUserInfo(lib);
+}
 function findLib() {
   return Process.findModuleByName('libMyGame.so');
 }
@@ -20,10 +29,7 @@ function parseSlots(s) {
 
 function actEnemyKick(skipStr) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var getCamUser = lib.findExportByName('_ZN5Cloud10CameraData24GetCameraUserInformationEv');
-  if (!getCamUser) return 'MSG:EXPORT_NOT_FOUND:GetCameraUserInformation';
-  var fnGetUser = new NativeFunction(getCamUser, 'pointer', []);
-  var myPtr = fnGetUser();
+  var myPtr = getMyPtr(lib);
   if (!myPtr || myPtr.isNull()) return 'MSG:SELF_INFO_NULL';
   var mySlot = myPtr.add(0xC8).readU8();
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
@@ -42,10 +48,7 @@ function actEnemyKick(skipStr) {
 
 function actAllKick(skipStr) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var getCamUser = lib.findExportByName('_ZN5Cloud10CameraData24GetCameraUserInformationEv');
-  if (!getCamUser) return 'MSG:EXPORT_NOT_FOUND:GetCameraUserInformation';
-  var fnGetUser = new NativeFunction(getCamUser, 'pointer', []);
-  var myPtr = fnGetUser();
+  var myPtr = getMyPtr(lib);
   if (!myPtr || myPtr.isNull()) return 'MSG:SELF_INFO_NULL';
   var mySlot = myPtr.add(0xC8).readU8();
   var kickAddr = lib.findExportByName('_ZN16SystemPacketSend18FMatchKickUserSlotEh');
@@ -63,10 +66,7 @@ function actAllKick(skipStr) {
 
 function actEsco() {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
-  var getCamUser = lib.findExportByName('_ZN5Cloud10CameraData24GetCameraUserInformationEv');
-  if (!getCamUser) return 'MSG:EXPORT_NOT_FOUND:GetCameraUserInformation';
-  var fnGetUser = new NativeFunction(getCamUser, 'pointer', []);
-  var userInfoPtr = fnGetUser();
+  var userInfoPtr = getMyPtr(lib);
   if (!userInfoPtr || userInfoPtr.isNull()) return 'MSG:SELF_INFO_NULL';
 
   var hitAddr = lib.findExportByName('_ZN16SystemPacketSend8HitSnailERK9UserInforhRKN7cocos2d4Vec3Esf');
@@ -226,7 +226,7 @@ function actElectric(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
   var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric(arg=' + argEcho + ')';
-  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
+  var myPtr = getMyPtr(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
   var myNum = myPtr.readS32();
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
@@ -253,7 +253,7 @@ function actMago(arg) {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
   var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem(arg=' + argEcho + ')';
-  var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
+  var myPtr = getMyPtr(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
   var myNum = myPtr.readS32();
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
@@ -293,6 +293,7 @@ function dispatch(action, arg) {
     if (action === 'matchReset') return actMatchReset();
     if (action === 'electric') return actElectric(arg);
     if (action === 'mago') return actMago(arg);
+    if (action === 'setbase') { myBase = arg || null; return 'ok'; }
     if (action === 'nickChange') return actNickChange(arg === undefined ? '' : arg);
     return 'MSG:UNKNOWN_ACTION';
   } catch (e) {

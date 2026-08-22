@@ -17,6 +17,7 @@ public class MemOps {
     public static native boolean nativeIsConnected();
     public static native boolean nativeIsBaseValid();
     public static native int nativeGetAttachedPid();
+    public static native long nativeGetSelfBase();
     public static native boolean nativeRepairXa();
     public static native int nativeGetEnemyCount();
     public static native long nativeGetEnemyRoomBase();
@@ -101,6 +102,11 @@ public class MemOps {
     public static int getAttachedPid() {
         if (!initialized) return 0;
         return nativeGetAttachedPid();
+    }
+
+    public static long getSelfBase() {
+        if (!initialized) return 0;
+        return nativeGetSelfBase();
     }
 
     public static boolean repairXa() {
