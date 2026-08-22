@@ -207,32 +207,22 @@ function collectRosterUsersRetry(timeoutMs) {
 }
 
 
-// arg 形式: "<slot CSV>|<A>,<B>" (空要素はデフォルト扱い)
-function parseElectricArg(arg) {
+// arg 形式: 有効スロットの CSV ("3,7" 等)。空なら対象なし。
+function parseSlotList(arg) {
   var slots = [];
-  var vals = [];
-  var parts = (arg || '').split('|');
-  if (parts[0] && parts[0].length) {
-    var ss = parts[0].split(',');
-    for (var i = 0; i < ss.length; i++) {
-      var n = parseInt(ss[i], 10);
-      if (!isNaN(n)) slots.push(n);
-    }
+  if (!arg || !arg.length) return slots;
+  var ss = arg.split(',');
+  for (var i = 0; i < ss.length; i++) {
+    var n = parseInt(ss[i], 10);
+    if (!isNaN(n)) slots.push(n);
   }
-  if (parts[1] && parts[1].length) {
-    var vs = parts[1].split(',');
-    for (var j = 0; j < vs.length && j < 2; j++) {
-      var v = parseInt(vs[j], 10);
-      vals.push(isNaN(v) ? -1 : (v >>> 0));
-    }
-  }
-  return { slots: slots, a: vals.length > 0 ? vals[0] : -1, b: vals.length > 1 ? vals[1] : -1 };
+  return slots;
 }
 
 function actElectric(arg) {
   var argEcho = (arg === undefined ? 'undef' : arg);
-  var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
   var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffHitElectric(arg=' + argEcho + ')';
@@ -240,28 +230,26 @@ function actElectric(arg) {
   var myNum = myPtr.readS32();
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
-  var A = (p.a >= 0) ? p.a : (myNum >>> 0);
-  var B = (p.b >= 0) ? p.b : (myNum >>> 0);
   var count = 0;
   for (var i = 0; i < r.users.length; i++) {
     var u = r.users[i];
     if (u.ui.isNull()) continue;
     try {
       var slotByte = u.ui.add(0xC8).readU8();
-      if (p.slots.indexOf(slotByte) < 0) continue;
+      if (slots.indexOf(slotByte) < 0) continue;
       if (u.ui.add(0x134).readS32() === 16) continue;
-      fn(u.ui, A, B);
+      fn(u.ui, myNum >>> 0, myNum >>> 0);
       count++;
     } catch (e) {}
   }
-  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + p.slots.length + ')';
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
   return 'MSG:ELECTRIC_OK';
 }
 
 function actMago(arg) {
   var argEcho = (arg === undefined ? 'undef' : arg);
-  var p = parseElectricArg(arg);
-  if (p.slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
   var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem(arg=' + argEcho + ')';
@@ -273,14 +261,14 @@ function actMago(arg) {
     var u = r.users[i];
     try {
       var slotByte = u.ui.add(0xC8).readU8();
-      if (p.slots.indexOf(slotByte) < 0) continue;
+      if (slots.indexOf(slotByte) < 0) continue;
       if (u.seq === myNum) continue;
       if (u.ui.add(0x134).readS32() === 16) continue;
       fn(myNum, u.seq);
       count++;
     } catch (e) {}
   }
-  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + p.slots.length + ')';
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
   return 'MSG:MAGO_OK';
 }
 

@@ -1387,36 +1387,11 @@ public class FloatingMenuService extends Service {
         addFridaUiButton(row2, getString(R.string.frida_match_reset), "matchReset");
         detail.addView(row2);
 
-        LinearLayout rowElec = new LinearLayout(this);
-        rowElec.setOrientation(LinearLayout.HORIZONTAL);
-        rowElec.setPadding(dp(2), dp(3), dp(2), dp(3));
-
-        final EditText elecValA = new EditText(this);
-        final EditText elecValB = new EditText(this);
-        configureNumericInput(elecValA);
-        configureNumericInput(elecValB);
-        LinearLayout.LayoutParams vaLp = new LinearLayout.LayoutParams(0, dp(32), 1);
-        vaLp.setMargins(dp(2), 0, dp(2), 0);
-        rowElec.addView(elecValA, vaLp);
-        rowElec.addView(elecValB, vaLp);
-
-        Button elecBtn = miniButton(getString(R.string.frida_electric));
-        elecBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                String a = elecValA.getText() == null ? "" : elecValA.getText().toString().trim();
-                String b = elecValB.getText() == null ? "" : elecValB.getText().toString().trim();
-                runFridaTool("electric", enabledSlotsArg() + "|" + a + "," + b);
-            }
-        });
-        LinearLayout.LayoutParams elecLp = new LinearLayout.LayoutParams(dp(74), dp(32));
-        elecLp.setMargins(dp(4), 0, 0, 0);
-        rowElec.addView(elecBtn, elecLp);
-        detail.addView(rowElec);
-
-        LinearLayout rowMago = new LinearLayout(this);
-        rowMago.setOrientation(LinearLayout.HORIZONTAL);
-        addFridaUiButton(rowMago, getString(R.string.frida_mago), "mago");
-        detail.addView(rowMago);
+        LinearLayout rowEm = new LinearLayout(this);
+        rowEm.setOrientation(LinearLayout.HORIZONTAL);
+        addFridaUiButton(rowEm, getString(R.string.frida_electric), "electric");
+        addFridaUiButton(rowEm, getString(R.string.frida_mago), "mago");
+        detail.addView(rowEm);
 
         LinearLayout row3 = new LinearLayout(this);
         row3.setOrientation(LinearLayout.HORIZONTAL);
@@ -1464,7 +1439,10 @@ public class FloatingMenuService extends Service {
         Button button = miniButton(label);
         button.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                runFridaTool(action, fridaKickArg(action));
+                String a;
+                if ("electric".equals(action) || "mago".equals(action)) a = enabledSlotsArg();
+                else a = fridaKickArg(action);
+                runFridaTool(action, a);
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(32), 1);
@@ -1487,18 +1465,6 @@ public class FloatingMenuService extends Service {
             }
         }
         return sb.length() == 0 ? null : sb.toString();
-    }
-
-    private void configureNumericInput(EditText et) {
-        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        et.setSingleLine(true);
-        et.setHintTextColor(MUTED);
-        et.setTextColor(TEXT);
-        et.setTextSize(12);
-        et.setTypeface(Typeface.DEFAULT_BOLD);
-        et.setPadding(dp(8), 0, dp(8), 0);
-        et.setBackground(round(Color.rgb(45, 56, 77), dp(8), 0, 0));
-        applyTextStroke(et);
     }
 
     /** 敵リストで有効 (ON) になっているスロットの CSV */
