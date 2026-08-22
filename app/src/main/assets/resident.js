@@ -191,6 +191,18 @@ function collectRosterUsers() {
   return { users: users };
 }
 
+// UserInfoManager は画面遷移でインスタンスが差し替わり、一瞬 modulus=0 の
+// 窓ができる。有効な状態になるまで最大 timeoutMs まで同期的に再試行する。
+function collectRosterUsersRetry(timeoutMs) {
+  var deadline = Date.now() + (timeoutMs || 1500);
+  var last = null;
+  do {
+    last = collectRosterUsers();
+    if (!last.err) return last;
+  } while (Date.now() < deadline);
+  return last;
+}
+
 function actElectric() {
   var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
   var addr = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
@@ -198,7 +210,7 @@ function actElectric() {
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
   var myParity = myPtr.add(0xC8).readU8() % 2;
-  var r = collectRosterUsers(); if (r.err) return r.err;
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['pointer', 'uint', 'uint']);
   var count = 0;
   for (var i = 0; i < r.users.length; i++) {
@@ -221,7 +233,7 @@ function actMago() {
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
   var myNum = myPtr.readS32();
   var myParity = myPtr.add(0xC8).readU8() % 2;
-  var r = collectRosterUsers(); if (r.err) return r.err;
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
   var count = 0;
   for (var i = 0; i < r.users.length; i++) {
