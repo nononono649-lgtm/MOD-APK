@@ -254,21 +254,23 @@ function actMago(arg) {
   var addr = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
   if (!addr) return 'MSG:EXPORT_NOT_FOUND:DeBuffSkillMagoTotem(arg=' + argEcho + ')';
   var myPtr = getMyUserInfo(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
+  var myNum = myPtr.readS32();
   var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
   var fn = new NativeFunction(addr, 'void', ['uint', 'uint']);
-  var count = 0;
+  var count = 0, m = 0, sl = 0, dd = 0, sf = 0, fe = 0, ferr = '';
   for (var i = 0; i < r.users.length; i++) {
     var u = r.users[i];
     try {
       var slotByte = u.ui.add(0xC8).readU8();
       if (slots.indexOf(slotByte) < 0) continue;
-      if (u.seq === myNum) continue;
-      if (u.ui.add(0x134).readS32() === 16) continue;
+      sl++;
+      if (u.seq === myNum) { sf++; continue; }
+      if (u.ui.add(0x134).readS32() === 16) { dd++; continue; }
       fn(myNum, u.seq);
       count++;
-    } catch (e) {}
+    } catch (e) { fe++; if (!ferr) ferr = '' + e; }
   }
-  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ',sl=' + sl + ',dd=' + dd + ',sf=' + sf + ',fe=' + fe + ',err=' + ferr + ')';
   return 'MSG:MAGO_OK';
 }
 
