@@ -46,6 +46,7 @@ public final class FridaTool {
     private static File binDir;
     private static volatile boolean prepared = false;
     private static volatile boolean prepareFailed = false;
+    private static volatile String prepareFailReason = "";
 
     // ---- resident session state ----
     private static final Object RES_LOCK = new Object();
@@ -114,12 +115,21 @@ public final class FridaTool {
             try {
                 File base = new File(context.getFilesDir(), "frida");
                 if (!base.exists()) base.mkdirs();
+                binDir = base;   // ログ用に早めに設定
+                String abis = "";
+                try {
+                    for (String a : android.os.Build.SUPPORTED_ABIS) abis += a + ",";
+                } catch (Throwable ignored) {}
+                lg("init: abis=[" + abis + "] x86=" + deviceX86() + " asset=" + binaryAssetName());
                 extractBinary(context, base);
                 extractScript(context, base);
-                binDir = base;
                 prepared = true;
+                lg("init: OK");
             } catch (Throwable t) {
                 prepareFailed = true;
+                prepareFailReason = "" + t;
+                android.util.Log.e("mtool-frida", "init FAILED: " + prepareFailReason);
+                lg("init FAILED: " + prepareFailReason);
             }
         }
     }
@@ -265,7 +275,7 @@ public final class FridaTool {
 
     private static void invoke(String action, String arg, Callback cb) {
         if (prepareFailed || binDir == null) {
-            deliver(cb, false, "MSG:FRIDA_FAILED:-1");
+            deliver(cb, false, "MSG:FRIDA_FAILED:-1(init:" + prepareFailReason + ")");
             return;
         }
         String safeArg = arg == null ? null : arg.replace('\n', ' ').replace('\r', ' ');
