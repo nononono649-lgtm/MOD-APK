@@ -30,7 +30,7 @@ public final class FridaTool {
     private static final String RESIDENT_TOKEN = "mtool-zx91";
     private static final String BINARY_NAME = "mtool_inj";
     private static final String ASSET_BINARY_ARM64 = "mtool_inj";
-    private static final String ASSET_BINARY_X64 = "mtool_inj_x64";
+    private static final String ASSET_BINARY_X64 = "mtool_inj_x64.gz";
     private static final String REALM_EMULATED = "--realm=emulated";
     private static final String ASSET_SCRIPT = "resident.js";
     private static final long INJECT_TIMEOUT_MS = 60000;
