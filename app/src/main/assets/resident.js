@@ -16,7 +16,19 @@ function getMyPtr(lib) {
   return getMyUserInfo(lib);
 }
 function findLib() {
-  return Process.findModuleByName('libMyGame.so');
+  // ① ARM64 端末: 従来通り
+  var m = Process.findModuleByName('libMyGame.so');
+  if (m) return m;
+  // ② x86_64 翻訳環境: ARMライブラリは APK split のマッピングとして見える
+  m = Process.findModuleByName('split_config.arm64_v8a.apk');
+  if (m) return m;
+  // ③ 全モジュール列挙で探索
+  var mods = Process.enumerateModules();
+  for (var i = 0; i < mods.length; i++) {
+    var n = mods[i].name;
+    if (n.indexOf('arm64_v8a') >= 0 || n.indexOf('libMyGame') >= 0) return mods[i];
+  }
+  return null;
 }
 
 function parseSlots(s) {
