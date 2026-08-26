@@ -73,10 +73,18 @@
     <string name="frida_electric">इलेक्ट्रिक</string>
     <string name="frida_no_targets">कोई लक्ष्य चयनित नहीं है</string>
     <string name="frida_mago">मागो</string>
+    <string name="frida_buff_on_khaos">काओस</string>
+    <string name="frida_create_choo_choo_buff">चू</string>
+    <string name="frida_buff_on_wheelleg">पहिया</string>
+    <string name="frida_mix">मिक्स</string>
     <string name="frida_nick_change_ok">नाम बदलाव पूर्ण</string>
     <string name="frida_module_not_found">libMyGame.so नहीं मिला</string>
     <string name="frida_export_not_found">%1$s नहीं मिला</string>
     <string name="frida_self_info_null">आपकी UserInfo null है</string>
     <string name="frida_executed">Frida निष्पादित हुआ</string>
     <string name="frida_failed">Frida विफल (कोड %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">काओस पूरा</string>
+    <string name="frida_choo_choo_buff_ok">चू पूरा</string>
+    <string name="frida_buff_on_wheelleg_ok">पहिया पूरा</string>
+    <string name="frida_mix_ok">मिक्स पूरा</string>
 </resources>

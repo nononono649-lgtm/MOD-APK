@@ -78,6 +78,10 @@
     <string name="frida_electric">電気</string>
     <string name="frida_no_targets">対象が選択されていません</string>
     <string name="frida_mago">マゴ</string>
+    <string name="frida_buff_on_khaos">カオス</string>
+    <string name="frida_create_choo_choo_buff">チュー</string>
+    <string name="frida_buff_on_wheelleg">ホイール</string>
+    <string name="frida_mix">ミックス</string>
     <string name="frida_nickname_hint">ニックネーム</string>
     <string name="frida_change">変更</string>
     <string name="kick_loop">ループ</string>
@@ -98,4 +102,8 @@
     <string name="frida_self_info_null">自分のUserInfoがnullです</string>
     <string name="frida_executed">Fridaを実行しました</string>
     <string name="frida_failed">Fridaが失敗しました (コード %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">カオス完了</string>
+    <string name="frida_choo_choo_buff_ok">チュー完了</string>
+    <string name="frida_buff_on_wheelleg_ok">ホイール完了</string>
+    <string name="frida_mix_ok">ミックス完了</string>
 </resources>

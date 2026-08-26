@@ -88,6 +88,10 @@
     <string name="frida_electric">Electric</string>
     <string name="frida_no_targets">No targets selected</string>
     <string name="frida_mago">Mago</string>
+    <string name="frida_buff_on_khaos">Khaos</string>
+    <string name="frida_create_choo_choo_buff">ChooChoo</string>
+    <string name="frida_buff_on_wheelleg">WheelLeg</string>
+    <string name="frida_mix">Mix</string>
     <string name="frida_nickname_hint">Nickname</string>
     <string name="frida_change">Change</string>
     <string name="kick_loop">Loop</string>
@@ -108,4 +112,8 @@
     <string name="frida_self_info_null">Your UserInfo is null</string>
     <string name="frida_executed">Frida executed</string>
     <string name="frida_failed">Frida failed (code %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">Khaos buff complete</string>
+    <string name="frida_choo_choo_buff_ok">ChooChoo buff complete</string>
+    <string name="frida_buff_on_wheelleg_ok">WheelLeg buff complete</string>
+    <string name="frida_mix_ok">Mix complete</string>
 </resources>

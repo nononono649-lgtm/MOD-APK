@@ -128,6 +128,10 @@ public class FloatingMenuService extends Service {
 
     private String loopArgFor(String action) {
         if ("electric".equals(action) || "mago".equals(action)) return enabledSlotsArg();
+        if ("buffOnKhaos".equals(action)) return enabledSlotsArg();
+        if ("buffOnWheelleg".equals(action)) return enabledSlotsArg();
+        if ("createChooChooBuff".equals(action)) return enabledSlotsArg();
+        if ("mix".equals(action)) return enabledSlotsArg();
         return null;
     }
 
@@ -136,6 +140,10 @@ public class FloatingMenuService extends Service {
         if ("electric".equals(action)) return 5000;
         if ("mago".equals(action)) return 6000;
         if ("enemyKick".equals(action) || "allKick".equals(action) || "botKick".equals(action)) return 2000;
+        if ("buffOnKhaos".equals(action)) return 6000;
+        if ("buffOnWheelleg".equals(action)) return 6000;
+        if ("createChooChooBuff".equals(action)) return 8000;
+        if ("mix".equals(action)) return 6000;
         return 1000;
     }
 
@@ -163,7 +171,9 @@ public class FloatingMenuService extends Service {
 
     private void recordKickPress(String action, String arg) {
         if (!"enemyKick".equals(action) && !"allKick".equals(action) && !"botKick".equals(action)
-                && !"electric".equals(action) && !"mago".equals(action) && !"esco".equals(action)) return;
+                && !"electric".equals(action) && !"mago".equals(action) && !"esco".equals(action)
+                && !"buffOnKhaos".equals(action) && !"createChooChooBuff".equals(action)
+                && !"buffOnWheelleg".equals(action) && !"mix".equals(action)) return;
         kickLoopAction = action;
         updateKickLoopTargetView();
     }
@@ -181,6 +191,10 @@ public class FloatingMenuService extends Service {
         else if ("electric".equals(kickLoopAction)) name = getString(R.string.frida_electric);
         else if ("mago".equals(kickLoopAction)) name = getString(R.string.frida_mago);
         else if ("esco".equals(kickLoopAction)) name = getString(R.string.frida_esco);
+        else if ("buffOnKhaos".equals(kickLoopAction)) name = getString(R.string.frida_buff_on_khaos);
+        else if ("createChooChooBuff".equals(kickLoopAction)) name = getString(R.string.frida_create_choo_choo_buff);
+        else if ("buffOnWheelleg".equals(kickLoopAction)) name = getString(R.string.frida_buff_on_wheelleg);
+        else if ("mix".equals(kickLoopAction)) name = getString(R.string.frida_mix);
         else name = "-";
         kickLoopTargetView.setText(name);
     }
@@ -1405,6 +1419,18 @@ public class FloatingMenuService extends Service {
         addFridaUiButton(rowEm, getString(R.string.frida_mago), "mago");
         detail.addView(rowEm);
 
+        LinearLayout rowKc = new LinearLayout(this);
+        rowKc.setOrientation(LinearLayout.HORIZONTAL);
+        addFridaUiButton(rowKc, getString(R.string.frida_buff_on_khaos), "buffOnKhaos");
+        addFridaUiButton(rowKc, getString(R.string.frida_create_choo_choo_buff), "createChooChooBuff");
+        detail.addView(rowKc);
+
+        LinearLayout rowWm = new LinearLayout(this);
+        rowWm.setOrientation(LinearLayout.HORIZONTAL);
+        addFridaUiButton(rowWm, getString(R.string.frida_buff_on_wheelleg), "buffOnWheelleg");
+        addFridaUiButton(rowWm, getString(R.string.frida_mix), "mix");
+        detail.addView(rowWm);
+
         LinearLayout row3 = new LinearLayout(this);
         row3.setOrientation(LinearLayout.HORIZONTAL);
         row3.setPadding(dp(2), dp(3), dp(2), dp(3));
@@ -1452,7 +1478,9 @@ public class FloatingMenuService extends Service {
         button.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String a;
-                if ("electric".equals(action) || "mago".equals(action)) a = enabledSlotsArg();
+                if ("electric".equals(action) || "mago".equals(action)
+                        || "buffOnKhaos".equals(action) || "createChooChooBuff".equals(action)
+                        || "buffOnWheelleg".equals(action) || "mix".equals(action)) a = enabledSlotsArg();
                 else a = null;
                 runFridaTool(action, a);
             }
@@ -1537,6 +1565,10 @@ public class FloatingMenuService extends Service {
             case "FRIDA_EXECUTED": return getString(R.string.frida_executed);
             case "FRIDA_FAILED": return getString(R.string.frida_failed, parseIntArg(arg, 0));
             case "NO_TARGETS": return getString(R.string.frida_no_targets);
+            case "BUFF_ON_KHAOS_OK": return getString(R.string.frida_buff_on_khaos_ok);
+            case "CHOO_CHOO_BUFF_OK": return getString(R.string.frida_choo_choo_buff_ok);
+            case "BUFF_ON_WHEELLEG_OK": return getString(R.string.frida_buff_on_wheelleg_ok);
+            case "MIX_OK": return getString(R.string.frida_mix_ok);
             default: return msg;
         }
     }

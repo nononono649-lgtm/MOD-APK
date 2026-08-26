@@ -73,10 +73,18 @@
     <string name="frida_electric">Электро</string>
     <string name="frida_no_targets">Цели не выбраны</string>
     <string name="frida_mago">Маго</string>
+    <string name="frida_buff_on_khaos">Хаос</string>
+    <string name="frida_create_choo_choo_buff">Чу</string>
+    <string name="frida_buff_on_wheelleg">Колесо</string>
+    <string name="frida_mix">Микс</string>
     <string name="frida_nick_change_ok">Смена ника выполнена</string>
     <string name="frida_module_not_found">libMyGame.so не найден</string>
     <string name="frida_export_not_found">%1$s не найден</string>
     <string name="frida_self_info_null">Ваш UserInfo равен null</string>
     <string name="frida_executed">Frida выполнен</string>
     <string name="frida_failed">Сбой Frida (код %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">Бафф Хаос завершен</string>
+    <string name="frida_choo_choo_buff_ok">Чу завершен</string>
+    <string name="frida_buff_on_wheelleg_ok">Колесо завершено</string>
+    <string name="frida_mix_ok">Микс завершен</string>
 </resources>

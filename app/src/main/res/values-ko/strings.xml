@@ -73,10 +73,18 @@
     <string name="frida_electric">일렉</string>
     <string name="frida_no_targets">선택된 대상이 없습니다</string>
     <string name="frida_mago">마고</string>
+    <string name="frida_buff_on_khaos">카오스</string>
+    <string name="frida_create_choo_choo_buff">츄</string>
+    <string name="frida_buff_on_wheelleg">휠</string>
+    <string name="frida_mix">믹스</string>
     <string name="frida_nick_change_ok">이름 변경 완료</string>
     <string name="frida_module_not_found">libMyGame.so을 찾을 수 없습니다</string>
     <string name="frida_export_not_found">%1$s을 찾을 수 없습니다</string>
     <string name="frida_self_info_null">자신의 UserInfo가 null입니다</string>
     <string name="frida_executed">Frida를 실행했습니다</string>
     <string name="frida_failed">Frida 실행 실패 (코드 %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">카오스 완료</string>
+    <string name="frida_choo_choo_buff_ok">츄 완료</string>
+    <string name="frida_buff_on_wheelleg_ok">휠 완료</string>
+    <string name="frida_mix_ok">믹스 완료</string>
 </resources>

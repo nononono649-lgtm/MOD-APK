@@ -73,10 +73,18 @@
     <string name="frida_electric">صعق كهربائي</string>
     <string name="frida_no_targets">لا توجد أهداف محددة</string>
     <string name="frida_mago">ماغو</string>
+    <string name="frida_buff_on_khaos">كايوس</string>
+    <string name="frida_create_choo_choo_buff">تشو</string>
+    <string name="frida_buff_on_wheelleg">عجلة</string>
+    <string name="frida_mix">ميكس</string>
     <string name="frida_nick_change_ok">اكتمل تغيير الاسم</string>
     <string name="frida_module_not_found">libMyGame.so غير موجود</string>
     <string name="frida_export_not_found">%1$s غير موجود</string>
     <string name="frida_self_info_null">UserInfo الخاص بك فارغ</string>
     <string name="frida_executed">تم تنفيذ Frida</string>
     <string name="frida_failed">فشل Frida (الرمز %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">اكتمل كايوس</string>
+    <string name="frida_choo_choo_buff_ok">اكتمل تشو</string>
+    <string name="frida_buff_on_wheelleg_ok">اكتمل العجلة</string>
+    <string name="frida_mix_ok">اكتمل الميكس</string>
 </resources>

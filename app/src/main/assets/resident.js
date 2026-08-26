@@ -284,6 +284,124 @@ function actMago(arg) {
   return 'MSG:MAGO_OK';
 }
 
+// BuffOnKhaos - Electric と同じ対象 (自分+敵)
+function actBuffOnKhaos(arg) {
+  var argEcho = (arg === undefined ? 'undef' : arg);
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend11BuffOnKhaosERK9UserInforS2_');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffOnKhaos(arg=' + argEcho + ')';
+  var myPtr = getMyPtr(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL(arg=' + argEcho + ')';
+  var myNum = myPtr.readS32();
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
+  var fn = new NativeFunction(addr, 'void', ['pointer', 'pointer']);
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (slots.indexOf(slotByte) < 0) continue;
+      if (u.ui.add(0x134).readS32() === 16) continue;
+      fn(myPtr, u.ui);
+      count++;
+    } catch (e) {}
+  }
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
+  return 'MSG:BUFF_ON_KHAOS_OK';
+}
+
+// CreateChooChooBuff - Electric と同じ対象 (敵)
+function actCreateChooChooBuff(arg) {
+  var argEcho = (arg === undefined ? 'undef' : arg);
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend18CreateChooChooBuffERK9UserInfor');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:CreateChooChooBuff(arg=' + argEcho + ')';
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
+  var fn = new NativeFunction(addr, 'void', ['pointer']);
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (slots.indexOf(slotByte) < 0) continue;
+      if (u.ui.add(0x134).readS32() === 16) continue;
+      fn(u.ui);
+      count++;
+    } catch (e) {}
+  }
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
+  return 'MSG:CHOO_CHOO_BUFF_OK';
+}
+
+// BuffOnWheelleg - Electric と同じ対象 (敵)
+function actBuffOnWheelleg(arg) {
+  var argEcho = (arg === undefined ? 'undef' : arg);
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND(arg=' + argEcho + ')';
+  var addr = lib.findExportByName('_ZN16SystemPacketSend14BuffOnWheellegERK9UserInfor');
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:BuffOnWheelleg(arg=' + argEcho + ')';
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
+  var fn = new NativeFunction(addr, 'void', ['pointer']);
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (slots.indexOf(slotByte) < 0) continue;
+      if (u.ui.add(0x134).readS32() === 16) continue;
+      fn(u.ui);
+      count++;
+    } catch (e) {}
+  }
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
+  return 'MSG:BUFF_ON_WHEELLEG_OK';
+}
+
+// Mix - Electric/Mago/Khaos/ChooChoo/WheelLeg を同時発火
+function actMix(arg) {
+  var argEcho = (arg === undefined ? 'undef' : arg);
+  var slots = parseSlotList(arg);
+  if (slots.length === 0) return 'MSG:NO_TARGETS(u=?,s=0,arg=[' + argEcho + '])';
+  var lib = findLib(); if (!lib) return 'MSG:MODULE_NOT_FOUND';
+  var myPtr = getMyPtr(lib); if (!myPtr) return 'MSG:SELF_INFO_NULL';
+  var myNum = myPtr.readS32();
+  var r = collectRosterUsersRetry(1500); if (r.err) return r.err;
+
+  var addrElec = lib.findExportByName('_ZN16SystemPacketSend15BuffHitElectricERK9UserInforjj');
+  var fnElec = addrElec ? new NativeFunction(addrElec, 'void', ['pointer', 'uint', 'uint']) : null;
+  var addrMago = lib.findExportByName('_ZN16SystemPacketSend20DeBuffSkillMagoTotemEjj');
+  var fnMago = addrMago ? new NativeFunction(addrMago, 'void', ['uint', 'uint']) : null;
+  var addrKhaos = lib.findExportByName('_ZN16SystemPacketSend11BuffOnKhaosERK9UserInforS2_');
+  var fnKhaos = addrKhaos ? new NativeFunction(addrKhaos, 'void', ['pointer', 'pointer']) : null;
+  var addrChoo = lib.findExportByName('_ZN16SystemPacketSend18CreateChooChooBuffERK9UserInfor');
+  var fnChoo = addrChoo ? new NativeFunction(addrChoo, 'void', ['pointer']) : null;
+  var addrWheel = lib.findExportByName('_ZN16SystemPacketSend14BuffOnWheellegERK9UserInfor');
+  var fnWheel = addrWheel ? new NativeFunction(addrWheel, 'void', ['pointer']) : null;
+
+  var count = 0;
+  for (var i = 0; i < r.users.length; i++) {
+    var u = r.users[i];
+    try {
+      var slotByte = u.ui.add(0xC8).readU8();
+      if (slots.indexOf(slotByte) < 0) continue; // 敵リストの有効スロットのみ
+      if (u.seq === myNum) continue; // 自分はスキップ
+      if (u.ui.add(0x134).readS32() === 16) continue; // 死亡者スキップ
+      try { if (fnElec) fnElec(u.ui, myNum >>> 0, myNum >>> 0); } catch (e) {}
+      try { if (fnMago) fnMago(myNum >>> 0, u.seq); } catch (e) {}
+      try { if (fnKhaos) fnKhaos(myPtr, u.ui); } catch (e) {}
+      try { if (fnChoo) fnChoo(u.ui); } catch (e) {}
+      try { if (fnWheel) fnWheel(u.ui); } catch (e) {}
+      count++;
+    } catch (e) {}
+  }
+  if (count === 0) return 'MSG:NO_TARGETS(u=' + r.users.length + ',s=' + slots.length + ')';
+  return 'MSG:MIX_OK';
+}
+
 function getMySlot() {
   try {
     if (myBase !== null) return ptr(myBase).add(0xC8).readU8();
@@ -316,6 +434,10 @@ function dispatch(action, arg) {
     if (action === 'matchReset') return actMatchReset();
     if (action === 'electric') return actElectric(arg);
     if (action === 'mago') return actMago(arg);
+    if (action === 'buffOnKhaos') return actBuffOnKhaos(arg);
+    if (action === 'createChooChooBuff') return actCreateChooChooBuff(arg);
+    if (action === 'buffOnWheelleg') return actBuffOnWheelleg(arg);
+    if (action === 'mix') return actMix(arg);
     if (action === 'setbase') {
       myBase = (arg && arg.indexOf('0x') !== 0) ? ('0x' + arg) : (arg || null);
       return 'ok';

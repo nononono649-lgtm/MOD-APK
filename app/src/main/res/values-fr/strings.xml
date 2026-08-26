@@ -73,10 +73,18 @@
     <string name="frida_electric">Électrique</string>
     <string name="frida_no_targets">Aucune cible sélectionnée</string>
     <string name="frida_mago">Mago</string>
+    <string name="frida_buff_on_khaos">Khaos</string>
+    <string name="frida_create_choo_choo_buff">ChooChoo</string>
+    <string name="frida_buff_on_wheelleg">Roue</string>
+    <string name="frida_mix">Mix</string>
     <string name="frida_nick_change_ok">Changement de pseudo terminé</string>
     <string name="frida_module_not_found">libMyGame.so introuvable</string>
     <string name="frida_export_not_found">%1$s introuvable</string>
     <string name="frida_self_info_null">Votre UserInfo est nul</string>
     <string name="frida_executed">Frida exécuté</string>
     <string name="frida_failed">Échec de Frida (code %1$d)</string>
+    <string name="frida_buff_on_khaos_ok">Buff Khaos terminé</string>
+    <string name="frida_choo_choo_buff_ok">ChooChoo terminé</string>
+    <string name="frida_buff_on_wheelleg_ok">Roue terminée</string>
+    <string name="frida_mix_ok">Mix terminé</string>
 </resources>
