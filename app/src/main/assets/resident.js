@@ -132,6 +132,37 @@ function actNickChange(name) {
   return 'MSG:NICK_CHANGE_OK';
 }
 
+// ---- 全装飾解放 (ClassPackage::GetBonusCostumeInClassPackage) ----
+var classIdMap = {
+  1: 'アサルト', 2: 'メディ', 3: 'ボマー', 4: 'リーコン',
+  5: 'ゴースト', 6: 'シールド', 7: 'ランチャー', 8: 'インビ',
+  9: 'フック', 10: 'デスペ', 11: 'ネコ', 12: 'アイアン',
+  13: 'カエル', 14: 'ホイレ', 15: 'ウンコ', 16: 'エアー',
+  17: 'エレキ', 18: 'ブレード', 19: 'うさぎ', 20: 'マゴ',
+  21: 'プラグ', 22: 'チュチュ', 23: 'ビベリ', 24: 'クッカー',
+  25: 'ババ', 26: 'マッシュ', 27: 'べべ', 28: 'メカ',
+  29: 'カオス', 30: 'オクトーバー'
+};
+
+function actGetAllCostumes(arg) {
+  var cid = parseInt(arg, 10);
+  if (!classIdMap[cid]) return 'MSG:NO_CLASS(' + (arg === undefined ? '' : arg) + ')';
+  var lib = findLib();
+  if (!lib) return 'MSG:MODULE_NOT_FOUND';
+  var sym = '_ZN16SystemPacketSend12ClassPackage29GetBonusCostumeInClassPackageEhi';
+  var addr = lib.findExportByName(sym);
+  if (!addr) {
+    try { addr = Module.findExportByName(null, sym); } catch (e) {}
+  }
+  if (!addr) return 'MSG:EXPORT_NOT_FOUND:GetBonusCostumeInClassPackage';
+  var fn = new NativeFunction(addr, 'void', ['uchar', 'int']);
+  for (var i = 2; i <= 7000; i++) {
+    try { fn(cid & 0xff, i); } catch (e) { return 'MSG:COSTUMES_CALL_ERR(' + i + ')'; }
+  }
+  console.log('[成功] ' + classIdMap[cid] + ' の全装飾解放完了');
+  return 'MSG:COSTUMES_ALL_UNLOCKED_OK';
+}
+
 // ---- ロスター走査 (Manager::User デコード → UserInfoManager 列挙) ----
 // 失敗はキャッシュしない (ゲーム起動直後はシンボル/メモリが読めないことがあるため)
 var _slotMgrResolved = false;
@@ -443,6 +474,7 @@ function dispatch(action, arg) {
       return 'ok';
     }
     if (action === 'nickChange') return actNickChange(arg === undefined ? '' : arg);
+    if (action === 'getAllCostumes') return actGetAllCostumes(arg);
     return 'MSG:UNKNOWN_ACTION';
   } catch (e) {
     return 'MSG:SCRIPT_ERR:' + e;

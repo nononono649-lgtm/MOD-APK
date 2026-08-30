@@ -82,6 +82,9 @@
     <string name="frida_create_choo_choo_buff">チュー</string>
     <string name="frida_buff_on_wheelleg">ホイール</string>
     <string name="frida_mix">ミックス</string>
+    <string name="frida_costumes_button">全解放</string>
+    <string name="frida_costumes_title">キャラ選択</string>
+    <string name="frida_costumes_confirm">決定</string>
     <string name="frida_nickname_hint">ニックネーム</string>
     <string name="frida_change">変更</string>
     <string name="kick_loop">ループ</string>
@@ -106,4 +109,38 @@
     <string name="frida_choo_choo_buff_ok">チュー完了</string>
     <string name="frida_buff_on_wheelleg_ok">ホイール完了</string>
     <string name="frida_mix_ok">ミックス完了</string>
+    <string name="frida_costumes_ok">全武器&amp;全装飾を解放完了</string>
+    <string name="frida_costumes_no_class">無効なクラスID</string>
+    <string-array name="costume_class_names">
+        <item>アサルト</item>
+        <item>メディ</item>
+        <item>ボマー</item>
+        <item>リーコン</item>
+        <item>ゴースト</item>
+        <item>シールド</item>
+        <item>ランチャー</item>
+        <item>インビ</item>
+        <item>フック</item>
+        <item>デスペ</item>
+        <item>ネコ</item>
+        <item>アイアン</item>
+        <item>カエル</item>
+        <item>ホイレ</item>
+        <item>ウンコ</item>
+        <item>エアー</item>
+        <item>エレキ</item>
+        <item>ブレード</item>
+        <item>うさぎ</item>
+        <item>マゴ</item>
+        <item>プラグ</item>
+        <item>チュチュ</item>
+        <item>ビベリ</item>
+        <item>クッカー</item>
+        <item>ババ</item>
+        <item>マッシュ</item>
+        <item>べべ</item>
+        <item>メカ</item>
+        <item>カオス</item>
+        <item>オクトーバー</item>
+    </string-array>
 </resources>

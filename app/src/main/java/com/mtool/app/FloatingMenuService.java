@@ -204,6 +204,18 @@ public class FloatingMenuService extends Service {
     private View enemyPage;
     private LinearLayout enemyListContainer;
     private TextView enemyRoomView;
+    private View costumePage;
+    private LinearLayout costumeListContainer;
+    private Button costumeConfirmBtn;
+    private final List<LinearLayout> costumeRows = new ArrayList<>();
+    private int selectedCostumeClass = 0;
+    private String[] costumeClassNames;
+    private static final String[] COSTUME_CLASS_NAMES_FALLBACK = new String[]{
+            "Assault", "Medic", "Bomber", "Recon", "Ghost", "Shield", "Launcher", "Invisible",
+            "Hook", "Desperado", "MyoCat", "Iron", "Carog", "Wheeleg", "Unco", "Air",
+            "Electric", "Blade", "Usagi", "Mago", "Plug", "ChooChoo", "Viveli", "Cooker",
+            "Bava", "Mush", "Bebe", "Meka", "Khaos", "Octobber"
+    };
     private TextView baseLabelView;
     private String lastBaseLabel = "";
     private boolean lastConnected = false;
@@ -719,9 +731,12 @@ public class FloatingMenuService extends Service {
         mainPage = buildMainPage();
         enemyPage = buildEnemyPage();
         enemyPage.setVisibility(View.GONE);
+        costumePage = buildCostumePage();
+        costumePage.setVisibility(View.GONE);
 
         pageContainer.addView(mainPage, new FrameLayout.LayoutParams(-1, -2));
         pageContainer.addView(enemyPage, new FrameLayout.LayoutParams(-1, -2));
+        pageContainer.addView(costumePage, new FrameLayout.LayoutParams(-1, -2));
 
         if (FeatureFlags.AUTO_CLICKER) {
             clickerPage = buildClickerPage();
@@ -897,6 +912,118 @@ public class FloatingMenuService extends Service {
         }
         showEnemyPageInternal();
         postEnemyListPoll(1500);
+    }
+
+    private View buildCostumePage() {
+        try {
+            costumeClassNames = getResources().getStringArray(R.array.costume_class_names);
+        } catch (Throwable ignored) {
+            costumeClassNames = null;
+        }
+        if (costumeClassNames == null || costumeClassNames.length == 0) {
+            costumeClassNames = COSTUME_CLASS_NAMES_FALLBACK;
+        }
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        Button back = miniButton(getString(R.string.back));
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                showMainPage();
+            }
+        });
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(0, dp(32), 1);
+        backLp.setMargins(dp(2), dp(3), dp(2), dp(3));
+        top.addView(back, backLp);
+        root.addView(top);
+
+        TextView title = text(getString(R.string.frida_costumes_title), 11, MUTED, Typeface.BOLD);
+        title.setPadding(dp(4), dp(2), dp(4), dp(4));
+        root.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        costumeListContainer = new LinearLayout(this);
+        costumeListContainer.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(costumeListContainer, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setPadding(dp(2), dp(3), dp(2), dp(3));
+        costumeConfirmBtn = miniButton(getString(R.string.frida_costumes_confirm));
+        costumeConfirmBtn.setEnabled(false);
+        costumeConfirmBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (selectedCostumeClass <= 0) return;
+                final int cid = selectedCostumeClass;
+                costumeConfirmBtn.setEnabled(false);
+                runFridaTool("getAllCostumes", String.valueOf(cid));
+                costumeConfirmBtn.setEnabled(true);
+            }
+        });
+        bottom.addView(costumeConfirmBtn, new LinearLayout.LayoutParams(-1, dp(34)));
+        root.addView(bottom);
+
+        refreshCostumeList();
+        return root;
+    }
+
+    private void refreshCostumeList() {
+        if (costumeListContainer == null) return;
+        costumeListContainer.removeAllViews();
+        costumeRows.clear();
+        for (int i = 0; i < costumeClassNames.length; i++) {
+            final int cid = i + 1;
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(2), dp(3), dp(2), dp(3));
+            row.setClickable(true);
+            TextView idText = text(String.valueOf(cid), 11, TEXT, Typeface.BOLD);
+            idText.setGravity(Gravity.CENTER);
+            row.addView(idText, new LinearLayout.LayoutParams(dp(36), dp(30)));
+            TextView nameText = text(costumeClassNames[i], 11, TEXT, Typeface.BOLD);
+            nameText.setPadding(dp(8), 0, 0, 0);
+            row.addView(nameText, new LinearLayout.LayoutParams(0, dp(30), 1));
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    selectedCostumeClass = cid;
+                    highlightCostumeRow();
+                    if (costumeConfirmBtn != null) costumeConfirmBtn.setEnabled(true);
+                }
+            });
+            costumeRows.add(row);
+            costumeListContainer.addView(row);
+        }
+        highlightCostumeRow();
+    }
+
+    private void highlightCostumeRow() {
+        for (int i = 0; i < costumeRows.size(); i++) {
+            LinearLayout row = costumeRows.get(i);
+            if (i + 1 == selectedCostumeClass) {
+                row.setBackground(round(Color.rgb(58, 88, 122), dp(7), Color.TRANSPARENT, 0));
+            } else {
+                row.setBackground(round(Color.rgb(38, 48, 68), dp(7), Color.TRANSPARENT, 0));
+            }
+        }
+    }
+
+    private void showCostumePage() {
+        if (costumePage == null || mainPage == null) return;
+        if (enemyPage != null && enemyPage.getVisibility() == View.VISIBLE) {
+            enemyPage.setVisibility(View.GONE);
+        }
+        if (clickerPage != null && clickerPage.getVisibility() == View.VISIBLE) {
+            clickerPage.setVisibility(View.GONE);
+        }
+        costumePage.setVisibility(View.VISIBLE);
+        costumePage.setTranslationX(panelWidth);
+        mainPage.setTranslationX(0);
+        costumePage.animate().translationX(0).setDuration(180).start();
+        mainPage.animate().translationX(-panelWidth).setDuration(180).start();
     }
 
     private void showClickerPage() {
@@ -1192,6 +1319,13 @@ public class FloatingMenuService extends Service {
                 }
             }).start();
         }
+        if (costumePage != null && costumePage.getVisibility() == View.VISIBLE) {
+            costumePage.animate().translationX(panelWidth).setDuration(180).withEndAction(new Runnable() {
+                @Override public void run() {
+                    costumePage.setVisibility(View.GONE);
+                }
+            }).start();
+        }
         if (clickerPage != null && clickerPage.getVisibility() == View.VISIBLE) {
             clickerPage.animate().translationX(panelWidth).setDuration(180).withEndAction(new Runnable() {
                 @Override public void run() {
@@ -1460,6 +1594,15 @@ public class FloatingMenuService extends Service {
         row3.addView(change, changeLp);
         detail.addView(row3);
 
+        Button costumeBtn = miniButton(getString(R.string.frida_costumes_button));
+        costumeBtn.setAllCaps(false);
+        costumeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                showCostumePage();
+            }
+        });
+        detail.addView(costumeBtn, new LinearLayout.LayoutParams(-1, dp(32)));
+
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 animateBlackHoleHackMenu(detail, arrow, isChecked);
@@ -1569,6 +1712,9 @@ public class FloatingMenuService extends Service {
             case "CHOO_CHOO_BUFF_OK": return getString(R.string.frida_choo_choo_buff_ok);
             case "BUFF_ON_WHEELLEG_OK": return getString(R.string.frida_buff_on_wheelleg_ok);
             case "MIX_OK": return getString(R.string.frida_mix_ok);
+            case "COSTUMES_ALL_UNLOCKED":
+            case "COSTUMES_ALL_UNLOCKED_OK": return getString(R.string.frida_costumes_ok);
+            case "NO_CLASS": return getString(R.string.frida_costumes_no_class);
             default: return msg;
         }
     }

@@ -468,7 +468,8 @@ public final class FridaTool {
         Pending p = pending.remove(s);
         if (p != null) {
             lg("resp: <" + line + ">");
-            boolean ok = body.endsWith("_OK") || body.endsWith("_DONE");
+            boolean ok = body.endsWith("_OK") || body.endsWith("_DONE")
+                    || body.startsWith("MSG:COSTUMES_ALL_UNLOCKED");
             p.done = true;
             if (p.timeoutFuture != null) p.timeoutFuture.cancel(false);
             deliver(p.cb, ok, body.startsWith("MSG:") ? body : "MSG:" + body);

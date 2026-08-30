@@ -77,6 +77,9 @@
     <string name="frida_create_choo_choo_buff">تشو</string>
     <string name="frida_buff_on_wheelleg">عجلة</string>
     <string name="frida_mix">ميكس</string>
+    <string name="frida_costumes_button">فتح الكل</string>
+    <string name="frida_costumes_title">اختيار الشخصية</string>
+    <string name="frida_costumes_confirm">موافق</string>
     <string name="frida_nick_change_ok">اكتمل تغيير الاسم</string>
     <string name="frida_module_not_found">libMyGame.so غير موجود</string>
     <string name="frida_export_not_found">%1$s غير موجود</string>
@@ -87,4 +90,9 @@
     <string name="frida_choo_choo_buff_ok">اكتمل تشو</string>
     <string name="frida_buff_on_wheelleg_ok">اكتمل العجلة</string>
     <string name="frida_mix_ok">اكتمل الميكس</string>
+    <string name="frida_costumes_ok">تم فتح جميع الأسلحة والأزياء</string>
+    <string name="frida_costumes_no_class">معرّف فئة غير صالح</string>
+    <string-array name="costume_class_names">
+        <item>an unused placeholder</item>
+    </string-array>
 </resources>

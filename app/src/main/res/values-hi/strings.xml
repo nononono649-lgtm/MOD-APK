@@ -77,6 +77,9 @@
     <string name="frida_create_choo_choo_buff">चू</string>
     <string name="frida_buff_on_wheelleg">पहिया</string>
     <string name="frida_mix">मिक्स</string>
+    <string name="frida_costumes_button">सब कुछ अनलॉक करें</string>
+    <string name="frida_costumes_title">पात्र चुनें</string>
+    <string name="frida_costumes_confirm">ठीक है</string>
     <string name="frida_nick_change_ok">नाम बदलाव पूर्ण</string>
     <string name="frida_module_not_found">libMyGame.so नहीं मिला</string>
     <string name="frida_export_not_found">%1$s नहीं मिला</string>
@@ -87,4 +90,9 @@
     <string name="frida_choo_choo_buff_ok">चू पूरा</string>
     <string name="frida_buff_on_wheelleg_ok">पहिया पूरा</string>
     <string name="frida_mix_ok">मिक्स पूरा</string>
+    <string name="frida_costumes_ok">सभी हथियार और कॉस्ट्यूम अनलॉक हो गए</string>
+    <string name="frida_costumes_no_class">अमान्य क्लास आईडी</string>
+    <string-array name="costume_class_names">
+        <item>an unused placeholder</item>
+    </string-array>
 </resources>

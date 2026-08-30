@@ -77,6 +77,9 @@
     <string name="frida_create_choo_choo_buff">Чу</string>
     <string name="frida_buff_on_wheelleg">Колесо</string>
     <string name="frida_mix">Микс</string>
+    <string name="frida_costumes_button">Разблокировать всё</string>
+    <string name="frida_costumes_title">Выбрать персонажа</string>
+    <string name="frida_costumes_confirm">OK</string>
     <string name="frida_nick_change_ok">Смена ника выполнена</string>
     <string name="frida_module_not_found">libMyGame.so не найден</string>
     <string name="frida_export_not_found">%1$s не найден</string>
@@ -87,4 +90,9 @@
     <string name="frida_choo_choo_buff_ok">Чу завершен</string>
     <string name="frida_buff_on_wheelleg_ok">Колесо завершено</string>
     <string name="frida_mix_ok">Микс завершен</string>
+    <string name="frida_costumes_ok">Всё оружие и костюмы разблокированы</string>
+    <string name="frida_costumes_no_class">Неверный ID класса</string>
+    <string-array name="costume_class_names">
+        <item>an unused placeholder</item>
+    </string-array>
 </resources>

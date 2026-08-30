@@ -77,6 +77,9 @@
     <string name="frida_create_choo_choo_buff">츄</string>
     <string name="frida_buff_on_wheelleg">휠</string>
     <string name="frida_mix">믹스</string>
+    <string name="frida_costumes_button">전부 해제</string>
+    <string name="frida_costumes_title">캐릭터 선택</string>
+    <string name="frida_costumes_confirm">확인</string>
     <string name="frida_nick_change_ok">이름 변경 완료</string>
     <string name="frida_module_not_found">libMyGame.so을 찾을 수 없습니다</string>
     <string name="frida_export_not_found">%1$s을 찾을 수 없습니다</string>
@@ -87,4 +90,9 @@
     <string name="frida_choo_choo_buff_ok">츄 완료</string>
     <string name="frida_buff_on_wheelleg_ok">휠 완료</string>
     <string name="frida_mix_ok">믹스 완료</string>
+    <string name="frida_costumes_ok">모든 무기 &amp; 코스튬 해제 완료</string>
+    <string name="frida_costumes_no_class">잘못된 클래스 ID</string>
+    <string-array name="costume_class_names">
+        <item>an unused placeholder</item>
+    </string-array>
 </resources>

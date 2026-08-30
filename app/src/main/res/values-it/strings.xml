@@ -77,6 +77,9 @@
     <string name="frida_create_choo_choo_buff">ChooChoo</string>
     <string name="frida_buff_on_wheelleg">Ruota</string>
     <string name="frida_mix">Mix</string>
+    <string name="frida_costumes_button">Sblocca tutto</string>
+    <string name="frida_costumes_title">Scegli personaggio</string>
+    <string name="frida_costumes_confirm">OK</string>
     <string name="frida_nick_change_ok">Cambio nome completato</string>
     <string name="frida_module_not_found">libMyGame.so non trovato</string>
     <string name="frida_export_not_found">%1$s non trovato</string>
@@ -87,4 +90,9 @@
     <string name="frida_choo_choo_buff_ok">ChooChoo completato</string>
     <string name="frida_buff_on_wheelleg_ok">Ruota completata</string>
     <string name="frida_mix_ok">Mix completato</string>
+    <string name="frida_costumes_ok">Tutte le armi e costumi sbloccati</string>
+    <string name="frida_costumes_no_class">ID classe non valido</string>
+    <string-array name="costume_class_names">
+        <item>an unused placeholder</item>
+    </string-array>
 </resources>
