@@ -1,9 +1,0 @@
-.DS_Store
-app/build/
-music data/
-*.idsig
-dist/*.apk
-dist/*.idsig
-scripts/*.keystore
-vendor/*.orig
-pixel-main/
